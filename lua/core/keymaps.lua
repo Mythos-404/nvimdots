@@ -62,6 +62,12 @@ local ui_keys = {
     -- Buffer
     ["n|<leader>bn"] = map_cu("enew"):with_desc("buffer: New"),
 
+    -- Window
+    ["n|<A-w>"] = map_callback(function()
+            pcall(vim.cmd.close)
+        end)
+        :with_desc("window: Close current split"),
+
     -- Terminal Windows Navigation
     ["t|<C-w>h"] = map_cmd("<Cmd>wincmd h<CR>"):with_desc("window: Focus left"),
     ["t|<C-w>l"] = map_cmd("<Cmd>wincmd l<CR>"):with_desc("window: Focus right"),
