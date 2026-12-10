@@ -32,12 +32,15 @@ return Plugin:new("olimorris/codecompanion.nvim")
                     },
                     schema = {
                         model = {
-                            default = vim.g.current_chat_model or ai.get_adapter_default_model(adapter),
+                            default = function()
+                                return vim.g.current_chat_model or ai.get_adapter_default_model(adapter)
+                            end,
                         },
                     },
                 }
 
-                if #models > 0 then
+                -- Preserve rich built-in model metadata (can_reason, can_use_tools, context_window)
+                if adapter.type ~= "builtin" and #models > 0 then
                     opts.schema.model.choices = models
                 end
 
@@ -56,7 +59,11 @@ return Plugin:new("olimorris/codecompanion.nvim")
             opts = {
                 language = chat_lang,
             },
-            strategies = {
+            interactions = {
+                opts = {
+                    -- Use pure ASCII ISO date to avoid GBK-encoded weekday/month names on Chinese Windows
+                    date_format = "%Y-%m-%d",
+                },
                 chat = {
                     adapter = codecompanion_adapter,
                     roles = {
@@ -65,20 +72,14 @@ return Plugin:new("olimorris/codecompanion.nvim")
                         end,
                         user = icons.aichat.Me .. "Me",
                     },
-                    keymaps = {
-                        submit = {
-                            modes = { n = "<CR>" },
-                            description = "Submit",
-                            callback = function(chat)
-                                chat:submit()
-                            end,
-                        },
-                    },
                 },
                 inline = {
                     adapter = codecompanion_adapter,
                 },
                 cmd = {
+                    adapter = codecompanion_adapter,
+                },
+                background = {
                     adapter = codecompanion_adapter,
                 },
             },
@@ -114,7 +115,7 @@ return Plugin:new("olimorris/codecompanion.nvim")
                         border = "single",
                         full_height = true,  -- when set to false, vsplit will be used to open the chat buffer vs. botright/topleft vsplit
                         layout = "vertical", -- float|vertical|horizontal|buffer
-                        position = "right",  -- left|right|top|bottom (nil will default depending on vim.opt.plitright|vim.opt.splitbelow)
+                        position = "right",  -- left|right|top|bottom (nil will default depending on vim.opt.splitright|vim.opt.splitbelow)
                         relative = "editor",
                         show_header_separator = true,
                         width = 0.25,
