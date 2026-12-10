@@ -75,7 +75,7 @@ You're recommended to install PowerShell for better experience.]],
             return
         end
 
-        local basecmd = "-NoLogo -MTA -ExecutionPolicy RemoteSigned"
+        local basecmd = "-NoLogo -NoProfile -MTA -ExecutionPolicy RemoteSigned"
         local ctrlcmd = "-Command [console]::InputEncoding = [console]::OutputEncoding = [System.Text.Encoding]::UTF8"
         local set_opts = vim.api.nvim_set_option_value
         set_opts("shell", has_pwsh and "pwsh" or "powershell", {})

@@ -19,12 +19,13 @@ local function has_avatar()
     return avatar_enabled
 end
 
--- Snacks spawns the shell directly and ignores shellcmdflag, so terminals
--- reuse the PowerShell setup by simple concatenation.
+-- Snacks spawns the shell directly and ignores shellcmdflag, so interactive terminals
+-- reuse the PowerShell UTF-8 setup while keeping the user's PowerShell profile (no -NoProfile).
 -- `-NoExit` keeps the session interactive after the `-Command` script runs.
 local terminal_shell = vim.o.shell
 if vim.fn.has("win32") == 1 and vim.o.shellcmdflag ~= "" then
-    terminal_shell = vim.o.shell .. " -NoExit " .. vim.o.shellcmdflag
+    local interactive_flags = vim.o.shellcmdflag:gsub("%-NoProfile%s*", "")
+    terminal_shell = vim.o.shell .. " -NoExit " .. interactive_flags
 end
 
 local FLOAT_WIN = {
@@ -183,6 +184,7 @@ return Plugin:new("folke/snacks.nvim")
         image        = { enabled = true },
         indent       = { enabled = true },
         input        = { enabled = true },
+        words        = { enabled = true, debounce = 200 },
         terminal     = {
             shell = terminal_shell,
             win = {
@@ -270,4 +272,12 @@ return Plugin:new("folke/snacks.nvim")
                 Snacks.scratch.select()
             end)
             :with_desc("snacks: Select scratch buffer"),
+        ["n|]]"] = map_callback(function()
+                Snacks.words.jump(vim.v.count1)
+            end)
+            :with_desc("lsp: Next reference"),
+        ["n|[["] = map_callback(function()
+                Snacks.words.jump(-vim.v.count1)
+            end)
+            :with_desc("lsp: Prev reference"),
     })
