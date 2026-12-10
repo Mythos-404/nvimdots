@@ -36,6 +36,8 @@ local formatters_by_ft = {
 
     lua = { "stylua", "injected" },
 
+    nix = { "alejandra" },
+
     yaml = { "yamlfmt" },
 
     glsl = { lsp_format = "fallback" },
@@ -43,7 +45,12 @@ local formatters_by_ft = {
 }
 
 local function format_disabled(bufnr)
-    if vim.g.disable_autoformat or vim.b[bufnr].disable_autoformat then return true end
+    local buf_disabled = vim.b[bufnr].disable_autoformat
+    if buf_disabled ~= nil then
+        if buf_disabled then return true end
+    elseif vim.g.disable_autoformat then
+        return true
+    end
     if settings.formatter_block_list[vim.bo[bufnr].filetype] then return true end
 
     local path = vim.fs.normalize(vim.api.nvim_buf_get_name(bufnr))
@@ -133,6 +140,10 @@ return Plugin:new("stevearc/conform.nvim")
                 end
             end
         end
+        if vim.g.disable_autoformat == nil then
+            vim.g.disable_autoformat = not settings.format_on_save
+        end
+
         conform.setup({
             formatters_by_ft = formatters_by_ft,
             formatters = vim.tbl_extend("force", {
@@ -143,7 +154,7 @@ return Plugin:new("stevearc/conform.nvim")
                 },
             }, formatters),
             notify_no_formatters = tools.use_mason(),
-            format_on_save = settings.format_on_save and format_on_save or nil,
+            format_on_save = format_on_save,
         })
 
         vim.api.nvim_create_user_command("Format", function(args)
@@ -164,7 +175,9 @@ return Plugin:new("stevearc/conform.nvim")
 
         vim.api.nvim_create_user_command("FormatToggle", function(args)
             if args.bang then
-                local disabled = not vim.b.disable_autoformat
+                local current = vim.b.disable_autoformat
+                if current == nil then current = vim.g.disable_autoformat end
+                local disabled = not current
                 vim.b.disable_autoformat = disabled
                 vim.notify(
                     ("[Formatter] Format on save %s for this buffer"):format(disabled and "disabled" or "enabled"),
