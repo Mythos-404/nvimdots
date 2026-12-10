@@ -1,20 +1,24 @@
 local Plugin = require("core.plugin")
 
+local filetypes = {
+    "markdown",
+    "quarto",
+    "rmd",
+    "typst",
+    "asciidoc",
+    "latex",
+    "yaml",
+    "html",
+}
+
 return Plugin:new("OXY2DEV/markview.nvim")
-    :lazy(false)
+    :lazy(true)
+    :ft(filetypes)
+    :cmd("Markview")
     :opts({
         preview = {
             enable = true,
-            filetypes = {
-                "markdown",
-                "quarto",
-                "rmd",
-                "typst",
-                "asciidoc",
-                "latex",
-                "yaml",
-                "html",
-            },
+            filetypes = filetypes,
             debounce = 100,
             modes = { "n", "no", "c" },
             hybrid_modes = { "n", "no" },

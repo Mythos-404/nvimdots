@@ -14,7 +14,7 @@ end
 
 local function is_special_ui_ft()
     local ft = vim.bo.filetype
-    return ft:match("^dashboard") or ft:match("^clap_") or vim.wo.previewwindow
+    return ft == "snacks_dashboard" or ft:match("^dashboard") or ft:match("^clap_") or vim.wo.previewwindow
 end
 
 -- LSP Inlay Hints
@@ -129,9 +129,9 @@ autocmd("FormatOptions", {
     end,
 })
 
-autocmd("AlphaTabline", {
+autocmd("DashboardTabline", {
     event = "FileType",
-    pattern = "alpha",
+    pattern = { "alpha", "snacks_dashboard" },
     callback = function()
         vim.opt_local.showtabline = 0
     end,

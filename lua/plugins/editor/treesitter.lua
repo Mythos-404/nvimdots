@@ -2,28 +2,48 @@ local Plugin = require("core.plugin")
 local map_cu = require("keymap.bind").map_cu
 local map_cmd = require("keymap.bind").map_cmd
 
-return Plugin:new("nvim-treesitter/nvim-treesitter")
-    :lazy(false)
-    :branch("main")
-    :build(function()
-        if #vim.api.nvim_list_uis() > 0 then
-            vim.api.nvim_command([[TSUpdate]])
-        end
-    end)
-    :config(function(plugin, opts)
-        vim.schedule(function()
-            vim.api.nvim_set_option_value("indentexpr", "v:lua.require'nvim-treesitter'.indentexpr()", {})
-
-            require("nvim-treesitter").setup(opts or {})
-
-            require("nvim-treesitter").install(require("core.settings").treesitter_deps)
+return {
+    Plugin:new("nvim-treesitter/nvim-treesitter")
+        :lazy(false)
+        :branch("main")
+        :build(function()
+            if #vim.api.nvim_list_uis() > 0 then
+                vim.api.nvim_command([[TSUpdate]])
+            end
         end)
-    end)
-    :dep(Plugin:new("mfussenegger/nvim-treehopper"):lazy_keys({
-        ["o|m"] = map_cu("lua require('tsht').nodes()"):with_desc("jump: Operate across syntax tree")
-    }))
-    :dep("nvim-treesitter/nvim-treesitter-textobjects")
-    :dep(Plugin:new("danymat/neogen")
+        :config(function(_, opts)
+            vim.schedule(function()
+                vim.api.nvim_set_option_value("indentexpr", "v:lua.require'nvim-treesitter'.indentexpr()", {})
+
+                local ts = require("nvim-treesitter")
+                ts.setup(opts or {})
+
+                local installed = {}
+                for _, lang in ipairs(ts.get_installed()) do
+                    installed[lang] = true
+                end
+                local missing = vim.tbl_filter(function(lang)
+                    return not installed[lang]
+                end, require("core.settings").treesitter_deps)
+                if #missing > 0 then
+                    ts.install(missing)
+                end
+            end)
+        end),
+
+    Plugin:new("mfussenegger/nvim-treehopper")
+        :lazy(true)
+        :lazy_keys({
+            ["o|m"] = map_cu("lua require('tsht').nodes()"):with_desc("jump: Operate across syntax tree"),
+        }),
+
+    Plugin:new("nvim-treesitter/nvim-treesitter-textobjects")
+        :lazy(true)
+        :on("BufReadPost", "BufNewFile"),
+
+    Plugin:new("danymat/neogen")
+        :lazy(true)
+        :cmd("Neogen")
         :opts({
             enabled = true,
             snippet_engine = "luasnip",
@@ -38,14 +58,20 @@ return Plugin:new("nvim-treesitter/nvim-treesitter")
         :lazy_keys({
             ["n|gcd"] = map_cmd("<Cmd>lua require('neogen').generate()<CR>")
                 :with_desc("editor: Add documentation comments"),
-        }))
-    :dep(Plugin:new("andymass/vim-matchup")
-        :init(function(plugin)
+        }),
+
+    Plugin:new("andymass/vim-matchup")
+        :lazy(true)
+        :on("BufReadPost", "BufNewFile")
+        :init(function()
             vim.g.matchup_transmute_enabled = 1
             vim.g.matchup_surround_enabled = 1
             vim.g.matchup_matchparen_offscreen = { method = "popup" }
-        end))
-    :dep(Plugin:new("windwp/nvim-ts-autotag")
+        end),
+
+    Plugin:new("windwp/nvim-ts-autotag")
+        :lazy(true)
+        :ft("html", "javascript", "javascriptreact", "typescriptreact", "vue", "xml")
         :opts({
             opts = {
                 enable_close = true,          -- Auto close tags
@@ -60,9 +86,12 @@ return Plugin:new("nvim-treesitter/nvim-treesitter")
                 "vue",
                 "xml",
             },
-        }))
-    :dep(Plugin:new("hiphish/rainbow-delimiters.nvim")
-        :init(function(plugin)
+        }),
+
+    Plugin:new("hiphish/rainbow-delimiters.nvim")
+        :lazy(true)
+        :on("BufReadPost", "BufNewFile")
+        :init(function()
             ---@param threshold number @Use global strategy if nr of lines exceeds this value
             local function init_strategy(threshold)
                 return function()
@@ -110,8 +139,11 @@ return Plugin:new("nvim-treesitter/nvim-treesitter")
                     "zig",
                 },
             }
-        end))
-    :dep(Plugin:new("brenoprata10/nvim-highlight-colors")
+        end),
+
+    Plugin:new("brenoprata10/nvim-highlight-colors")
+        :lazy(true)
+        :on("BufReadPost", "BufNewFile")
         :opts({
             render = "background",
             enable_hex = true,
@@ -133,6 +165,7 @@ return Plugin:new("nvim-treesitter/nvim-treesitter")
                 "Outline",
                 "TelescopePrompt",
                 "toggleterm",
+                "snacks_dashboard",
                 "snacks_terminal",
                 "undotree",
             },
@@ -141,8 +174,11 @@ return Plugin:new("nvim-treesitter/nvim-treesitter")
                 "prompt",
                 "terminal",
             },
-        }))
-    :dep(Plugin:new("nvim-treesitter/nvim-treesitter-context")
+        }),
+
+    Plugin:new("nvim-treesitter/nvim-treesitter-context")
+        :lazy(true)
+        :on("BufReadPost", "BufNewFile")
         :opts({
             enable = true,
             line_numbers = true,
@@ -152,12 +188,16 @@ return Plugin:new("nvim-treesitter/nvim-treesitter")
             trim_scope = "outer",
             mode = "cursor",
             zindex = 50,
-        }))
-    :dep(Plugin:new("JoosepAlviste/nvim-ts-context-commentstring")
-        :config(function(plugin, opts)
+        }),
+
+    Plugin:new("JoosepAlviste/nvim-ts-context-commentstring")
+        :lazy(true)
+        :on("BufReadPost", "BufNewFile")
+        :config(function()
             vim.g.skip_ts_context_commentstring_module = true
             require("ts_context_commentstring").setup({
                 -- Whether to update the `commentstring` on the `CursorHold` autocmd
                 enable_autocmd = false,
             })
-        end))
+        end),
+}

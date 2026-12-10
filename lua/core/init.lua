@@ -59,7 +59,8 @@ end
 
 local shell_config = function()
     if global.is_windows then
-        if not (vim.fn.executable("pwsh") == 1 or vim.fn.executable("powershell") == 1) then
+        local has_pwsh = vim.fn.executable("pwsh") == 1
+        if not (has_pwsh or vim.fn.executable("powershell") == 1) then
             vim.notify(
                 [[
 Failed to setup terminal config
@@ -77,7 +78,7 @@ You're recommended to install PowerShell for better experience.]],
         local basecmd = "-NoLogo -MTA -ExecutionPolicy RemoteSigned"
         local ctrlcmd = "-Command [console]::InputEncoding = [console]::OutputEncoding = [System.Text.Encoding]::UTF8"
         local set_opts = vim.api.nvim_set_option_value
-        set_opts("shell", vim.fn.executable("pwsh") == 1 and "pwsh" or "powershell", {})
+        set_opts("shell", has_pwsh and "pwsh" or "powershell", {})
         set_opts("shellcmdflag", ("%s %s;"):format(basecmd, ctrlcmd), {})
         set_opts("shellredir", "-RedirectStandardOutput %s -NoNewWindow -Wait", {})
         set_opts("shellpipe", "2>&1 | Out-File -Encoding UTF8 %s; exit $LastExitCode", {})
@@ -87,6 +88,9 @@ You're recommended to install PowerShell for better experience.]],
 end
 
 local load_core = function()
+    vim.g.loaded_perl_provider = 0
+    vim.g.loaded_ruby_provider = 0
+
     createdir()
     leader_map()
 

@@ -3,7 +3,9 @@ local settings = require("core.settings")
 
 return Plugin:new("WhoIsSethDaniel/mason-tool-installer.nvim")
     :enabled(require("core.tools").use_mason())
-    :lazy(false)
+    :lazy(true)
+    :on("VeryLazy")
+    :cmd("MasonToolsInstall", "MasonToolsUpdate", "MasonToolsClean")
     :dep("mason-org/mason.nvim")
     :opts({
         ensure_installed = vim.list_extend(vim.deepcopy(settings.formatter_deps), settings.lint_deps),

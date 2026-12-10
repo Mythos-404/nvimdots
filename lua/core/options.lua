@@ -124,12 +124,21 @@ local function load_options()
         vim.api.nvim_set_option_value(name, value, {})
     end
 
-    -- Fix sqlite3 missing-lib issue on Windows
-    if global.is_windows then
-        -- Download the DLLs form https://www.sqlite.org/download.html
-
-        -- My window sqlite3 dll
-        vim.g.sqlite_clib_path = "E:\\xxDownload\\Scoop\\persist\\sqlite\\sqlite3.dll"
+    -- Fix sqlite3 missing-lib issue on Windows (avoid synchronous PATH scans at startup)
+    if global.is_windows and isempty(vim.g.sqlite_clib_path) then
+        -- Download the DLLs from https://www.sqlite.org/download.html
+        for _, root in ipairs({ vim.env.SCOOP, vim.env.SCOOP_GLOBAL }) do
+            if not isempty(root) then
+                for _, rel in ipairs({ "\\persist\\sqlite\\sqlite3.dll", "\\apps\\sqlite\\current\\sqlite3.dll" }) do
+                    local path = root .. rel
+                    if vim.uv.fs_stat(path) then
+                        vim.g.sqlite_clib_path = path
+                        break
+                    end
+                end
+                if not isempty(vim.g.sqlite_clib_path) then break end
+            end
+        end
     end
 end
 

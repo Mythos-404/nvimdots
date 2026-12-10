@@ -43,22 +43,50 @@ local function is_disabled_name(basename)
         or basename:match("%.disabled%.lua$")
 end
 
----Collect plugin entry files only (not recursive helpers).
+---Collect plugin entry files only (not recursive helpers) using libuv.
 ---@param plugin_dir string
 ---@return string[]
 local function collect_entry_files(plugin_dir)
     ---@type string[]
     local files = {}
-    local patterns = {
-        plugin_dir .. "/*.lua", -- plugins/foo.lua
-        plugin_dir .. "/*/*.lua", -- plugins/cat/foo.lua
-        plugin_dir .. "/*/*/init.lua", -- plugins/cat/foo/init.lua
-    }
-    for _, pat in ipairs(patterns) do
-        for _, f in ipairs(vim.fn.glob(pat, true, true)) do
-            table.insert(files, f)
+    local uv = vim.uv
+
+    local function scan_dir(dir, cb)
+        local handle = uv.fs_scandir(dir)
+        if not handle then return end
+        while true do
+            local name, kind = uv.fs_scandir_next(handle)
+            if not name then break end
+            if not kind then
+                local st = uv.fs_stat(dir .. "/" .. name)
+                kind = st and st.type or nil
+            end
+            cb(name, kind)
         end
     end
+
+    scan_dir(plugin_dir, function(name, kind)
+        local path = plugin_dir .. "/" .. name
+        if kind == "file" and name:match("%.lua$") then
+            -- plugins/foo.lua
+            table.insert(files, path)
+        elseif kind == "directory" then
+            scan_dir(path, function(sub_name, sub_kind)
+                local sub_path = path .. "/" .. sub_name
+                if sub_kind == "file" and sub_name:match("%.lua$") then
+                    -- plugins/cat/foo.lua
+                    table.insert(files, sub_path)
+                elseif sub_kind == "directory" then
+                    local init_path = sub_path .. "/init.lua"
+                    if uv.fs_stat(init_path) then
+                        -- plugins/cat/foo/init.lua
+                        table.insert(files, init_path)
+                    end
+                end
+            end)
+        end
+    end)
+
     table.sort(files)
     return files
 end
@@ -127,6 +155,14 @@ function M.setup()
             vim.notify(("Failed to load plugin spec %s (%s):\n%s"):format(modname, file, plugin), vim.log.levels.ERROR)
         elseif type(plugin) == "table" and plugin.to_spec then
             table.insert(specs, plugin:to_spec())
+        elseif type(plugin) == "table" and vim.islist(plugin) then
+            for _, item in ipairs(plugin) do
+                if type(item) == "table" and item.to_spec then
+                    table.insert(specs, item:to_spec())
+                else
+                    vim.notify(("Plugin spec %s returned a non-Plugin list element"):format(modname), vim.log.levels.WARN)
+                end
+            end
         else
             vim.notify(("Plugin spec %s did not return a Plugin instance"):format(modname), vim.log.levels.WARN)
         end
@@ -193,7 +229,29 @@ function M.setup()
             rtp = {
                 reset = true,
                 paths = {},
-                disabled_plugins = {},
+                disabled_plugins = {
+                    "2html_plugin",
+                    "getscript",
+                    "getscriptPlugin",
+                    "gzip",
+                    "logipat",
+                    "matchit",
+                    "matchparen",
+                    "netrw",
+                    "netrwFileHandlers",
+                    "netrwPlugin",
+                    "netrwSettings",
+                    "rplugin",
+                    "rrhelper",
+                    "tar",
+                    "tarPlugin",
+                    "tohtml",
+                    "tutor",
+                    "vimball",
+                    "vimballPlugin",
+                    "zip",
+                    "zipPlugin",
+                },
             },
         },
     })

@@ -9,7 +9,8 @@ local icons = {
 }
 
 return Plugin:new("Bekaboo/dropbar.nvim")
-    :lazy(false)
+    :lazy(true)
+    :on("BufReadPost", "BufNewFile")
     :config(function(plugin, opts)
         local utils = require("dropbar.utils")
         local sources = require("dropbar.sources")

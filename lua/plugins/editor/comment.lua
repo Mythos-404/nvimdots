@@ -9,6 +9,7 @@ local et = bind.escape_termcode
 return Plugin:new("numToStr/Comment.nvim")
     :lazy(true)
     :on("CursorHold", "CursorHoldI")
+    :dep("JoosepAlviste/nvim-ts-context-commentstring")
     :config(function(plugin, opts)
         require("Comment").setup({
             ignore = "^$",

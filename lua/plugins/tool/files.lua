@@ -4,8 +4,17 @@ local Plugin = require("core.plugin")
 local map_callback = require("keymap.bind").map_callback
 
 return Plugin:new("nvim-mini/mini.files")
-    :lazy(false)
+    :lazy(true)
     :version(false)
+    :init(function()
+        if vim.fn.argc(-1) == 1 then
+            local arg = vim.fn.argv(0) --[[@as string]]
+            local stat = vim.uv.fs_stat(arg)
+            if stat and stat.type == "directory" then
+                require("lazy").load({ plugins = { "mini.files" } })
+            end
+        end
+    end)
     :config(function()
         local HIDDEN_NAMES = {
             [".git"] = true,

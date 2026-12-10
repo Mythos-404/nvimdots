@@ -11,15 +11,13 @@ local icons = {
 
 local avatar_file = vim.fn.stdpath("config") .. "/assets/avatar.png"
 local avatar_w, avatar_h = 60, 25
-local avatar_cmd = vim.fn.executable("ascii-image-converter") == 1
-        and ("ascii-image-converter -d "
-            .. avatar_w
-            .. ","
-            .. avatar_h
-            .. " -C -b "
-            .. vim.fn.shellescape(avatar_file)
-            .. "; sleep .1")
-    or nil
+local avatar_enabled = nil
+local function has_avatar()
+    if avatar_enabled == nil then
+        avatar_enabled = vim.uv.fs_stat(avatar_file) ~= nil and vim.fn.executable("ascii-image-converter") == 1
+    end
+    return avatar_enabled
+end
 
 -- Snacks spawns the shell directly and ignores shellcmdflag, so terminals
 -- reuse the PowerShell setup by simple concatenation.
@@ -78,7 +76,7 @@ return Plugin:new("folke/snacks.nvim")
             fps = 150,
         },
         bigfile      = { enabled = require("core.settings").load_big_files_faster },
-        quicker      = { enabled = true },
+        quickfile    = { enabled = true },
         statuscolumn = { enabled = true },
         scroll       = { enabled = true },
         dashboard    = {
@@ -146,10 +144,14 @@ return Plugin:new("folke/snacks.nvim")
             sections = {
                 {
                     section = "terminal",
-                    enabled = function()
-                        return avatar_cmd ~= nil and vim.fn.filereadable(avatar_file) == 1
-                    end,
-                    cmd = avatar_cmd,
+                    enabled = has_avatar,
+                    cmd = "ascii-image-converter -d "
+                        .. avatar_w
+                        .. ","
+                        .. avatar_h
+                        .. " -C -b "
+                        .. vim.fn.shellescape(avatar_file)
+                        .. "; sleep .1",
                     width = avatar_w,
                     height = avatar_h,
                     padding = 1,
