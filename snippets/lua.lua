@@ -101,7 +101,8 @@ return {
             i(3, "args"),
             sn(0, { t("\t"), i(1) }),
             module_name = d(1, function()
-                local m_key_name = vim.iter({
+                local m_key_name = {}
+                for _, names in ipairs({
                     get_treesitte_query_parse(
                         "lua",
                         [[(chunk (return_statement (expression_list (identifier) @rt_name)))]]
@@ -110,12 +111,11 @@ return {
                         "lua",
                         [[(chunk (variable_declaration (assignment_statement (variable_list (identifier) @name))))]]
                     ),
-                })
-                    :flatten()
-                    :fold({}, function(acc, v)
-                        acc[v] = v
-                        return acc
-                    end)
+                }) do
+                    for _, v in ipairs(names) do
+                        m_key_name[v] = v
+                    end
+                end
                 local m_name = vim.tbl_keys(m_key_name)
 
                 table.sort(m_name, function(x, y)

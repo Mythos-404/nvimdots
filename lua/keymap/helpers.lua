@@ -19,8 +19,13 @@ end
 ---an empty scratch buffer behind (nvim-bufdel style behavior).
 ---@param buf? integer
 function M.bufdelete(buf)
-    buf = (buf == nil or buf == 0) and vim.api.nvim_get_current_buf() or buf
-    if not vim.api.nvim_buf_is_valid(buf) then
+    local target ---@type integer
+    if buf == nil or buf == 0 then
+        target = vim.api.nvim_get_current_buf()
+    else
+        target = buf
+    end
+    if not vim.api.nvim_buf_is_valid(target) then
         return
     end
 
@@ -28,31 +33,31 @@ function M.bufdelete(buf)
         return vim.bo[b].buflisted
     end, vim.api.nvim_list_bufs())
 
-    if vim.tbl_contains(listed, buf) and #listed <= 1 then
+    if vim.tbl_contains(listed, target) and #listed <= 1 then
         local discard = false
-        if vim.bo[buf].modified then
+        if vim.bo[target].modified then
             local ok, choice = pcall(
                 vim.fn.confirm,
-                ("Save changes to %q?"):format(vim.fn.bufname(buf)),
+                ("Save changes to %q?"):format(vim.fn.bufname(target)),
                 "&Yes\n&No\n&Cancel"
             )
             if not ok or choice == 0 or choice == 3 then
                 return
             elseif choice == 1 then
-                vim.api.nvim_buf_call(buf, vim.cmd.write)
+                vim.api.nvim_buf_call(target, vim.cmd.write)
             else
                 discard = true
             end
         end
 
         if discard then
-            vim.cmd("bdelete! " .. buf)
+            vim.cmd("bdelete! " .. target)
         end
         vim.cmd("confirm qall")
         return
     end
 
-    require("snacks").bufdelete(buf)
+    require("snacks").bufdelete(target)
 end
 
 function M.flash_esc_or_noh()

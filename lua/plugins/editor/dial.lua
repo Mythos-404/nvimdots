@@ -6,7 +6,7 @@ return Plugin:new("monaqa/dial.nvim")
     :lazy(true)
     :on("CursorHold", "CursorHoldI")
     :dep("nvim-lua/plenary.nvim")
-    :config(function(plugin, opts)
+    :config(function()
         local augend = require("dial.augend")
         local augends = {
             augend.date.alias["%Y/%m/%d"],

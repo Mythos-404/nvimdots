@@ -8,7 +8,7 @@ return Plugin:new("olimorris/codecompanion.nvim")
     :lazy(true)
     :on("VeryLazy")
     :dep("ravitemer/codecompanion-history.nvim")
-    :config(function(plugin, opts)
+    :config(function()
         local icons = { aichat = require("utils.icons").get("aichat", true) }
         local settings = require("core.settings")
         local ai = require("utils.ai")

@@ -3,7 +3,7 @@ local Plugin = require("core.plugin")
 return Plugin:new("nvim-lualine/lualine.nvim")
     :lazy(true)
     :on("BufReadPost", "BufAdd", "BufNewFile")
-    :config(function(plugin, opts)
+    :config(function()
         local has_catppuccin = vim.g.colors_name:find("catppuccin") ~= nil
         local colors = require("utils").get_palette()
         local icons = {
@@ -74,13 +74,14 @@ return Plugin:new("nvim-lualine/lualine.nvim")
                 return vim.bo.filetype ~= ""
             end,
             has_git = function()
-                local gitdir = vim.fs.find(".git", {
-                    limit = 1,
-                    upward = true,
-                    type = "directory",
-                    path = vim.fn.expand("%:p:h"),
-                })
-                return #gitdir > 0
+                if vim.b.gitsigns_head ~= nil then return true end
+                local cached = vim.b.lualine_has_git
+                if cached ~= nil then return cached end
+                local dir = vim.fn.expand("%:p:h")
+                if dir == "" then return false end
+                local found = #vim.fs.find(".git", { limit = 1, upward = true, path = dir }) > 0
+                vim.b.lualine_has_git = found
+                return found
             end,
         }
 
@@ -161,16 +162,20 @@ return Plugin:new("nvim-lualine/lualine.nvim")
                     local bufnr = vim.api.nvim_get_current_buf()
                     local buf_ft = vim.bo.filetype
                     local clients = vim.lsp.get_clients({ bufnr = bufnr })
-                    local available_servers = vim.iter(clients):fold({}, function(acc, client)
-                        local filetypes = client.config.filetypes
-                        if filetypes and vim.fn.index(filetypes, buf_ft) ~= -1 then table.insert(acc, client.name) end
-                        return acc
-                    end)
-                    local is_conform_run = #vim.iter(require("conform").list_formatters_to_run(bufnr))
-                        :filter(function(client)
-                            return client.name ~= "injected"
-                        end)
-                        :totable() ~= 0
+                    local available_servers = {}
+                    for _, client in ipairs(clients) do
+                        local filetypes = client.config and rawget(client.config, "filetypes")
+                        if filetypes and vim.fn.index(filetypes, buf_ft) ~= -1 then
+                            table.insert(available_servers, client.name)
+                        end
+                    end
+                    local is_conform_run = false
+                    for _, formatter in ipairs(require("conform").list_formatters_to_run(bufnr)) do
+                        if formatter.name ~= "injected" then
+                            is_conform_run = true
+                            break
+                        end
+                    end
 
                     if next(available_servers) == nil then
                         return is_conform_run and ("<%s>"):format(icons.misc.NoActiveLsp) or icons.misc.NoActiveLsp
@@ -285,7 +290,7 @@ return Plugin:new("nvim-lualine/lualine.nvim")
             options = {
                 icons_enabled = true,
                 theme = custom_theme(),
-                disabled_filetypes = { statusline = { "alpha" }, },
+                disabled_filetypes = { statusline = { "alpha", "snacks_dashboard" }, },
                 component_separators = "",
                 section_separators = { left = "", right = "" },
             },

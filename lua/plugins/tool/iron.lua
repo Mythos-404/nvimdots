@@ -5,7 +5,7 @@ local map_callback = require("keymap.bind").map_callback
 return Plugin:new("Vigemus/iron.nvim")
     :lazy(true)
     :on("VeryLazy")
-    :config(function(plugin, opts)
+    :config(function()
         require("iron").setup({
             config = {
                 scratch_repl = true,

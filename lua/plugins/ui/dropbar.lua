@@ -11,7 +11,7 @@ local icons = {
 return Plugin:new("Bekaboo/dropbar.nvim")
     :lazy(true)
     :on("BufReadPost", "BufNewFile")
-    :config(function(plugin, opts)
+    :config(function()
         local utils = require("dropbar.utils")
         local sources = require("dropbar.sources")
         -- Custom source to display only the leaf filename in the dropbar

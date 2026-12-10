@@ -6,6 +6,6 @@ return Plugin:new("folke/lazydev.nvim")
     :opts({
         library = {
             "lazy.nvim",
-            { path = "luvit-meta/library", words = { "vim%.uv" } },
+            { path = "snacks.nvim", words = { "Snacks" } },
         },
     })

@@ -1,10 +1,10 @@
 ---@alias PluginKeyMap table<string, map_rhs>
----@alias PluginOpts table|fun(plugin: LazyPluginSpec, opts: table|nil): table|nil
----@alias PluginConfig fun(plugin: LazyPluginSpec, opts: table|nil)
+---@alias PluginOptsSpec table|fun(plugin: PluginSpec, opts: table|nil): table|nil
+---@alias PluginConfig fun(plugin: PluginSpec, opts: table|nil)
 ---@alias PluginSetup fun(opts: table|nil)
----@alias PluginBuild string|string[]|fun(plugin: LazyPluginSpec)|false
----@alias PluginPredicate boolean|fun(plugin: LazyPluginSpec): boolean
----@alias PluginInit fun(plugin: LazyPluginSpec)
+---@alias PluginBuild string|string[]|fun(plugin: PluginSpec)|false
+---@alias PluginPredicate boolean|fun(plugin: PluginSpec): boolean
+---@alias PluginInit fun(plugin: PluginSpec)
 
 ---@class LazyKeySpec
 ---@field [1] string
@@ -16,7 +16,7 @@
 ---@field expr? boolean
 ---@field nowait? boolean
 
----@class LazyPluginSpec
+---@class PluginSpec
 ---@field [1] string
 ---@field name? string
 ---@field main? string
@@ -67,7 +67,7 @@
 ---@field repo string
 ---@field _lazy boolean|nil
 ---@field _deps table[]
----@field _opts PluginOpts|nil
+---@field _opts PluginOptsSpec|nil
 ---@field _opts_set boolean
 ---@field _keys PluginKeyMap
 ---@field _local_keys PluginLocalKeyItem[]
@@ -120,9 +120,13 @@ end
 ---@param ... string|string[]
 ---@return string[]
 local function merge_trigger_values(current, ...)
-    local args = { ... }
-    if #args == 1 and type(args[1]) == "table" then
-        args = args[1]
+    local raw_args = { ... }
+    local first = raw_args[1]
+    local args ---@type any[]
+    if #raw_args == 1 and type(first) == "table" then
+        args = first
+    else
+        args = raw_args
     end
 
     local seen = {}
@@ -308,7 +312,7 @@ function Plugin:raw(tbl)
     return self
 end
 
----@param t PluginOpts|nil
+---@param t PluginOptsSpec|nil
 ---@return Plugin
 function Plugin:opts(t)
     if t ~= nil and type(t) ~= "table" and type(t) ~= "function" then
@@ -390,7 +394,7 @@ local function normalize_keys(lhs_key, builder, opts)
 
     -- Always emit booleans explicitly so neither lazy.nvim nor
     -- vim.keymap.set can silently apply a different default.
-    ---@type LazyKeySpec
+    ---@type table
     local base_opts = {
         noremap = key_opts.noremap,
         silent = key_opts.silent,
@@ -554,10 +558,8 @@ local function expand_deps(deps)
 end
 
 ---Creating a spec table compatible with lazy.nvim
----@return LazyPluginSpec
+---@return PluginSpec
 function Plugin:to_spec()
-    local self = self
-
     if self._setup and self._config then
         error(("Plugin %s: :setup and :config are mutually exclusive"):format(self.repo))
     end
@@ -585,7 +587,7 @@ function Plugin:to_spec()
         end
     end
 
-    ---@type LazyPluginSpec
+    ---@type PluginSpec
     local spec = { self.repo }
 
     if self._lazy ~= nil then spec.lazy = self._lazy end

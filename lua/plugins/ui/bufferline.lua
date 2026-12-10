@@ -3,7 +3,7 @@ local Plugin = require("core.plugin")
 local map_cr = require("keymap.bind").map_cr
 local icons = { ui = require("utils.icons").get("ui") }
 
-local opts = {
+local default_opts = {
     options = {
         number = nil,
         close_command = "lua require('keymap.helpers').bufdelete(%d)",
@@ -28,20 +28,7 @@ local opts = {
         diagnostics_indicator = function(count)
             return "(" .. count .. ")"
         end,
-        offsets = {
-            {
-                filetype = "NvimTree",
-                text = "File Explorer",
-                text_align = "center",
-                padding = 0,
-            },
-            {
-                filetype = "aerial",
-                text = "Symbol Outline",
-                text_align = "center",
-                padding = 0,
-            },
-        },
+        offsets = {},
     },
     -- Change bufferline's highlights here! See `:h bufferline-highlights` for detailed explanation.
     -- Note: If you use catppuccin then modify the colors below!
@@ -51,8 +38,8 @@ local opts = {
 return Plugin:new("akinsho/bufferline.nvim")
     :lazy(true)
     :on("BufReadPost", "BufAdd", "BufNewFile")
-    :opts(opts)
-    :config(function(plugin, opts)
+    :opts(default_opts)
+    :config(function(_, opts)
         if (vim.g.colors_name or ""):find("catppuccin") then
             local cp = require("utils").get_palette() -- Get the palette.
 

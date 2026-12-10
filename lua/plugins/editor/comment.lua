@@ -10,7 +10,7 @@ return Plugin:new("numToStr/Comment.nvim")
     :lazy(true)
     :on("CursorHold", "CursorHoldI")
     :dep("JoosepAlviste/nvim-ts-context-commentstring")
-    :config(function(plugin, opts)
+    :config(function()
         require("Comment").setup({
             ignore = "^$",
             pre_hook = require("ts_context_commentstring.integrations.comment_nvim").create_pre_hook(),

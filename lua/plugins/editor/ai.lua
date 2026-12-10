@@ -5,7 +5,7 @@ return Plugin:new("nvim-mini/mini.ai")
     :on("VeryLazy")
     :version(false)
     :dep("nvim-mini/mini.extra")
-    :config(function(plugin, opts)
+    :config(function()
         local mini_ai = require("mini.ai")
         local gen_spec = mini_ai.gen_spec
         local extra_ai_gen_spec = require("mini.extra").gen_ai_spec

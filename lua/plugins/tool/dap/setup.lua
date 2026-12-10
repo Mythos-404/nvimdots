@@ -2,7 +2,7 @@ return function()
     local dap = require("dap")
     local settings = require("core.settings")
     local icons = { dap = require("utils.icons").get("dap") }
-    local colors = require("utils.init").get_palette()
+    local colors = require("utils").get_palette()
 
     require("plugins.tool.dap.ui").attach(dap)
 

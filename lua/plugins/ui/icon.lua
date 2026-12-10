@@ -2,7 +2,7 @@ local Plugin = require("core.plugin")
 
 return Plugin:new("nvim-mini/mini.icons")
     :version(false)
-    :config(function(plugin, opts)
+    :config(function()
         require("mini.icons").setup({
             extension = {
                 ["scm"] = { glyph = "󰐅", hl = "MiniIconsGreen" },

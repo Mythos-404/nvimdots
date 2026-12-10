@@ -14,7 +14,7 @@ return function()
     ---@return string @Current working directory
     ---@return boolean|nil @true if `.git` folder exists here, false if `.git` exists but isn't folder, nil if `.git` missing
     local function get_root_info()
-        local cwd = vim.uv.cwd()
+        local cwd = vim.uv.cwd() or ""
         local stat = vim.uv.fs_stat(".git")
         return cwd, stat and stat.type == "directory"
     end
@@ -30,14 +30,14 @@ return function()
             local opts = vim.deepcopy(base_opts, true)
             if cwd == vim_path then
                 opts.no_ignore = true
-                return (use_fzf and fzf[fzf_fn] or tb_fn)(opts)
+                return (fzf and fzf[fzf_fn] or tb_fn)(opts)
             elseif git_only and is_git then
-                return (use_fzf and fzf.git_files or builtins.git_files)(opts)
+                return (fzf and fzf.git_files or builtins.git_files)(opts)
             elseif not git_only then
-                return (use_fzf and fzf[fzf_fn] or tb_fn)(opts)
+                return (fzf and fzf[fzf_fn] or tb_fn)(opts)
             else
                 -- fallback
-                return (use_fzf and fzf.files or builtins.find_files)(opts)
+                return (fzf and fzf.files or builtins.find_files)(opts)
             end
         end
     end
@@ -51,13 +51,13 @@ return function()
             local cwd = vim.uv.cwd()
             local opts = vim.deepcopy(base_opts, true)
             if cwd == vim_path then
-                if use_fzf then
+                if fzf then
                     opts.no_ignore = true
                 else
                     opts = { additional_args = { "--no-ignore" } }
                 end
             end
-            return (use_fzf and fzf[fzf_fn] or tb_fn)(opts)
+            return (fzf and fzf[fzf_fn] or tb_fn)(opts)
         end
     end
 
@@ -71,7 +71,7 @@ return function()
                     extensions.frecency.frecency()
                 end,
             },
-            { "Oldfiles", use_fzf and function()
+            { "Oldfiles", fzf and function()
                 fzf.oldfiles(base_opts)
             end or builtins.oldfiles },
             { "Buffers", builtins.buffers },

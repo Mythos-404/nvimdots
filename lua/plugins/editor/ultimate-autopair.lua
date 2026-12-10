@@ -4,7 +4,7 @@ return Plugin:new("altermo/ultimate-autopair.nvim")
     :lazy(true)
     :branch("v0.6")
     :on("InsertEnter", "CmdlineEnter")
-    :config(function(plugin, opts)
+    :config(function()
         require("ultimate-autopair").init({
             require("ultimate-autopair").extend_default({
                 tabout = {

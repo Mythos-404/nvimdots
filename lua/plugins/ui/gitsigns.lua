@@ -22,7 +22,7 @@ return Plugin:new("lewis6991/gitsigns.nvim")
         watch_gitdir = { follow_files = true },
         current_line_blame_opts = { delay = 1000, virt_text = true, virtual_text_pos = "eol" },
     })
-    :local_keys({ option = "on_attach" }, function(ctx, bind)
+    :local_keys({ option = "on_attach" }, function(_, bind)
         local actions = require("gitsigns.actions")
         return {
             ["n|]g"] = bind.map_callback(function()

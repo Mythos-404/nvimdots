@@ -27,7 +27,9 @@ return Plugin:new("mfussenegger/nvim-lint"):lazy(true):on("CursorHold", "CursorH
                 end,
                 wrap_linter = function(linter)
                     local command = type(linter.cmd) == "function" and linter.cmd() or linter.cmd
-                    linter.cmd = tools.executable(command, true)
+                    if type(command) == "string" then
+                        linter.cmd = tools.executable(command, true) or command
+                    end
                     return linter
                 end,
             })
