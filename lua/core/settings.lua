@@ -8,6 +8,10 @@ settings["use_ssh"] = true
 ---@type boolean
 settings["use_chat"] = true
 
+-- Set it to false if you don't use AI inline edit prediction (minuet-ai.nvim).
+---@type boolean
+settings["use_minuet"] = true
+
 -- Set the language to use for AI chat response here.
 --- @type string
 settings["chat_lang"] = "Chinese"
@@ -20,7 +24,7 @@ settings["chat_lang"] = "Chinese"
 ---@type string
 settings["ai_api_key"] = "AI_API_KEY"
 
--- Shared AI adapters for CodeCompanion and OpenAI-compatible edit prediction.
+-- Shared AI adapters for CodeCompanion and Minuet edit prediction.
 -- Adapter `api_key` is optional; when omitted, `ai_api_key` is used.
 ---@type table<string, table>
 settings["ai_adapters"] = {
@@ -28,9 +32,13 @@ settings["ai_adapters"] = {
         type = "builtin",
         adapter = "deepseek",
         name = "DeepSeek",
-        api_key = "DEEPSEEK_API_KEY",
+        api_key = "NVIM_DEEPSEEK_API_KEY",
+        base_url = "https://api.deepseek.com",
+        chat_url = "/chat/completions",
+        fim_url = "/beta/completions",
         models = { "deepseek-v4-pro", "deepseek-v4-flash" },
         default_model = "deepseek-v4-flash",
+        fim_model = "deepseek-chat",
     },
 }
 
@@ -38,6 +46,10 @@ settings["ai_adapters"] = {
 -- The hyphenated key `codecompanion-adapter` is also accepted in user settings.
 ---@type string
 settings["codecompanion_adapter"] = "deepseek"
+
+-- Default Minuet edit prediction adapter. Must be a key in `ai_adapters`.
+---@type string
+settings["pred_adapter"] = "deepseek"
 
 -- Set it to false if you want to turn off LSP Inlay Hints
 ---@type boolean

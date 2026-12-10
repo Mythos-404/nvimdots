@@ -48,6 +48,7 @@
   "mini.icons": { "branch": "main", "commit": "5d58117d176c133f4cb5585ec8cb3450881c89a0" },
   "mini.move": { "branch": "main", "commit": "640f7e3524e4d749d4dcaf1b462d974c3d38bd73" },
   "mini.surround": { "branch": "main", "commit": "77f376bdebb3440ad13bc40b48062b29bccb7577" },
+  "minuet-ai.nvim": { "branch": "main", "commit": "77d93ae9a84246be5b368251952cd03278dc557d" },
   "neoconf.nvim": { "branch": "main", "commit": "049d5311dd47388a0e4ea899ea36650cd3431a19" },
   "neogen": { "branch": "main", "commit": "23e7e9f883d01289ebd90e98025acc860ea26366" },
   "nvim-bqf": { "branch": "main", "commit": "7e04e5abf4312b767afb876522ab85622beaa0f8" },

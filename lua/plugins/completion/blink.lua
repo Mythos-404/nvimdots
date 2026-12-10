@@ -1,4 +1,5 @@
 local Plugin = require("core.plugin")
+local use_minuet = require("core.settings").use_minuet
 
 local icons = {
     kind = require("utils.icons").get("kind"),
@@ -19,8 +20,11 @@ local source_labels = {
 }
 
 local sources_default = { "lazydev", "lsp", "snippets", "path", "buffer", "ripgrep", "latex" }
+if use_minuet then
+    table.insert(sources_default, 1, "minuet")
+end
 
-return Plugin:new("saghen/blink.cmp")
+local plugin = Plugin:new("saghen/blink.cmp")
     :lazy(true)
     :on("InsertEnter", "CmdlineEnter")
     :version("1.*")
@@ -28,7 +32,88 @@ return Plugin:new("saghen/blink.cmp")
     :dep("erooke/blink-cmp-latex")
     :dep("mikavilpas/blink-ripgrep.nvim")
     :dep("xzbdmw/colorful-menu.nvim")
-    :opts({
+
+if use_minuet then
+    plugin:dep("milanglacier/minuet-ai.nvim")
+end
+
+return plugin:opts(function()
+    local keymap = {
+        preset = "none",
+
+        ["<Tab>"] = { "select_next", "snippet_forward", "fallback" },
+        ["<S-Tab>"] = { "select_prev", "snippet_backward", "fallback" },
+
+        ["<C-p>"] = { "select_prev", "fallback" },
+        ["<C-n>"] = { "select_next", "fallback" },
+
+        ["<C-b>"] = { "scroll_documentation_up", "fallback" },
+        ["<C-f>"] = { "scroll_documentation_down", "fallback" },
+
+        ["<C-w>"] = { "cancel", "fallback" },
+        ["<CR>"] = { "accept", "fallback" },
+    }
+
+    if use_minuet then
+        keymap["<A-y>"] = require("minuet").make_blink_map()
+    end
+
+    local providers = {
+        lsp = { max_items = 350 },
+        lazydev = {
+            module = "lazydev.integrations.blink",
+            name = "LazyDev",
+            score_offset = 100,
+            enabled = function()
+                return vim.bo.filetype == "lua"
+            end,
+        },
+        buffer = {
+            opts = {
+                get_bufnrs = function()
+                    return vim.api.nvim_buf_line_count(0) < 15000 and vim.api.nvim_list_bufs() or {}
+                end,
+            },
+        },
+        ripgrep = {
+            module = "blink-ripgrep",
+            name = "Ripgrep",
+            opts = {
+                prefix_min_len = 3,
+                backend = {
+                    use = "gitgrep-or-ripgrep",
+                    ripgrep = {
+                        max_filesize = "200K",
+                        context_size = 3,
+                        additional_rg_options = { "--max-count=5" },
+                    },
+                },
+            },
+            score_offset = -15,
+            max_items = 3,
+        },
+        latex = {
+            name = "LaTeX",
+            module = "blink-cmp-latex",
+            opts = {
+                insert_command = function(ctx)
+                    return vim.bo[ctx.bufnr].filetype == "tex"
+                end,
+            },
+        },
+    }
+
+    if use_minuet then
+        providers.minuet = {
+            name = "Minuet",
+            module = "minuet.blink",
+            async = true,
+            timeout_ms = 3000,
+            score_offset = 50,
+        }
+    end
+
+    return {
         snippets = { preset = "luasnip" },
         cmdline = {
             enabled = true,
@@ -73,69 +158,15 @@ return Plugin:new("saghen/blink.cmp")
 
         sources = {
             default = sources_default,
-            providers = {
-                lsp = { max_items = 350 },
-                lazydev = {
-                    module = "lazydev.integrations.blink",
-                    name = "LazyDev",
-                    score_offset = 100,
-                    enabled = function()
-                        return vim.bo.filetype == "lua"
-                    end,
-                },
-                buffer = {
-                    opts = {
-                        get_bufnrs = function()
-                            return vim.api.nvim_buf_line_count(0) < 15000 and vim.api.nvim_list_bufs() or {}
-                        end,
-                    },
-                },
-                ripgrep = {
-                    module = "blink-ripgrep",
-                    name = "Ripgrep",
-                    opts = {
-                        prefix_min_len = 3,
-                        backend = {
-                            use = "gitgrep-or-ripgrep",
-                            ripgrep = {
-                                max_filesize = "200K",
-                                context_size = 3,
-                                additional_rg_options = { "--max-count=5" },
-                            },
-                        },
-                    },
-                    score_offset = -15,
-                    max_items = 3,
-                },
-                latex = {
-                    name = "LaTeX",
-                    module = "blink-cmp-latex",
-                    opts = {
-                        insert_command = function(ctx)
-                            return vim.bo[ctx.bufnr].filetype == "tex"
-                        end,
-                    },
-                },
-            },
+            providers = providers,
         },
 
-        keymap = {
-            preset = "none",
-
-            ["<Tab>"] = { "select_next", "snippet_forward", "fallback", },
-            ["<S-Tab>"] = { "select_prev", "snippet_backward", "fallback", },
-
-            ["<C-p>"] = { "select_prev", "fallback" },
-            ["<C-n>"] = { "select_next", "fallback" },
-
-            ["<C-b>"] = { "scroll_documentation_up", "fallback" },
-            ["<C-f>"] = { "scroll_documentation_down", "fallback" },
-
-            ["<C-w>"] = { "cancel", "fallback" },
-            ["<CR>"] = { "accept", "fallback" },
-        },
+        keymap = keymap,
 
         completion = {
+            trigger = {
+                prefetch_on_insert = false,
+            },
             keyword = {
                 range = "full",
             },
@@ -220,4 +251,5 @@ return Plugin:new("saghen/blink.cmp")
                 show_documentation = true,
             },
         },
-    })
+    }
+end)
