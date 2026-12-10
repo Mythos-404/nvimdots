@@ -29,14 +29,14 @@ end
 return {
     s(
         { trig = "snip", desc = "Luasnip snippets" },
-        fmta([[s({ trig = "<>", decs = "<>" }, <>)]], {
+        fmta([[s({ trig = "<>", desc = "<>" }, <>)]], {
             i(1),
             i(2),
             i(0),
         })
     ),
 
-    s({ trig = "#!", desc = "Lua shebang" }, t("!/usr/bin/env lua")),
+    s({ trig = "#!", desc = "Lua shebang" }, t("#!/usr/bin/env lua")),
 
     s({ trig = "rt" }, t("return ")),
 

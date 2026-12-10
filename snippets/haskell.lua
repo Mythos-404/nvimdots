@@ -210,7 +210,7 @@ return {
 
     s({
         trig = "=>",
-        descr = "Typeclass constraint",
+        desc = "Typeclass constraint",
     }, fmt([[{} {} => ]], { i(1, "Class"), i(2, "x") })),
 
     ----------------------------------------------------------------

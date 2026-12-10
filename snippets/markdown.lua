@@ -2,7 +2,7 @@
 
 return {
     s(
-        { trig = "h", decs = "Header level" },
+        { trig = "h", desc = "Header level" },
         c(1, {
             t("###"),
             t("####"),
@@ -12,7 +12,7 @@ return {
     ),
 
     s(
-        { trig = "l", decs = "Links" },
+        { trig = "l", desc = "Links" },
         c(1, {
             fmt("[{}]({})", { i(2, "text"), i(1, "url") }),
             fmt("![{}]({})", { i(2, "alt_text"), i(1, "path") }),
@@ -20,7 +20,7 @@ return {
     ),
 
     s(
-        { trig = "todo", decs = "Todo code" },
+        { trig = "todo", desc = "Todo code" },
         fmt(
             "> [!{}]\n> ",
             c(1, {
@@ -34,16 +34,16 @@ return {
     ),
 
     s(
-        { trig = "det", decs = "Folded block" },
+        { trig = "det", desc = "Folded block" },
         fmt(
             [[
-            <datails>
+            <details>
 
             <summary>{}</summary>
 
             {}
 
-            </datails>]],
+            </details>]],
             { i(1, "..."), dl(2, l.TM_SELECTED_TEXT) }
         )
     ),

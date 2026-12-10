@@ -124,10 +124,10 @@ return {
                 )
                 local tree = vim.treesitter.get_parser():parse(true)[1]
                 for _, _, _ in query:iter_matches(tree:root(), 0) do
-                    return t("\t")
+                    return "\t"
                 end
                 vim.fn.append(0, "from dataclasses import dataclass")
-                return t("\t")
+                return "\t"
             end),
         })
     ),

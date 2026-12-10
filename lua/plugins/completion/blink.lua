@@ -23,11 +23,10 @@ local sources_default = { "lazydev", "lsp", "snippets", "path", "buffer", "ripgr
 
 return Plugin:new("saghen/blink.cmp")
     :lazy(true)
-    :on("VeryLazy", "InsertEnter", "CmdlineEnter")
+    :on("InsertEnter", "CmdlineEnter")
     :version("1.*")
     :dep(Plugin:new("saghen/blink.compat"):version("2.*"):opts({}))
-    :dep(Plugin:new("L3MON4D3/LuaSnip")
-        :build("make install_jsregexp"))
+    :dep("L3MON4D3/LuaSnip")
     :dep("f3fora/cmp-spell")
     :dep("kdheepak/cmp-latex-symbols")
     :dep("mikavilpas/blink-ripgrep.nvim")
