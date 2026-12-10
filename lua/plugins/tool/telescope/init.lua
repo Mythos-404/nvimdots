@@ -152,7 +152,7 @@ return Plugin:new("nvim-telescope/telescope.nvim")
                 },
                 advanced_git_search = {
                     -- fugitive or diffview
-                    diff_plugin = "diffview",
+                    diff_plugin = "fugitive",
                     -- customize git in previewer
                     -- e.g. flags such as { "--no-pager" }, or { "-c", "delta.side-by-side=false" }
                     git_flags = { "-c", "delta.side-by-side=true" },

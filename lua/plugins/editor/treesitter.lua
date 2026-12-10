@@ -1,5 +1,4 @@
 local Plugin = require("core.plugin")
-local map_cu = require("keymap.bind").map_cu
 local map_cmd = require("keymap.bind").map_cmd
 
 return {
@@ -30,12 +29,6 @@ return {
                 end
             end)
         end),
-
-    Plugin:new("mfussenegger/nvim-treehopper")
-        :lazy(true)
-        :lazy_keys({
-            ["o|m"] = map_cu("lua require('tsht').nodes()"):with_desc("jump: Operate across syntax tree"),
-        }),
 
     Plugin:new("nvim-treesitter/nvim-treesitter-textobjects")
         :lazy(true)

@@ -15,7 +15,9 @@ return Plugin:new("mrjones2014/smart-splits.nvim")
         -- Ignored filetypes (only while resizing)
         ignored_filetypes = { "NvimTree" },
         -- the default number of lines/columns to resize by at a time
-        default_amount = 3,
+        resize = {
+            amount = 3,
+        },
     })
     :lazy_keys({
         ["n|<A-h>"] = map_cu("SmartResizeLeft"):with_desc("window: Resize -3 horizontally"),

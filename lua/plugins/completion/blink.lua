@@ -14,21 +14,18 @@ local source_labels = {
     lsp = "[LSP]",
     path = "[PATH]",
     ripgrep = "[RG]",
-    latex_symbols = "[LTEX]",
+    latex = "[LTEX]",
     snippets = "[SNIP]",
-    spell = "[SPELL]",
 }
 
-local sources_default = { "lazydev", "lsp", "snippets", "path", "buffer", "ripgrep", "spell", "latex_symbols" }
+local sources_default = { "lazydev", "lsp", "snippets", "path", "buffer", "ripgrep", "latex" }
 
 return Plugin:new("saghen/blink.cmp")
     :lazy(true)
     :on("InsertEnter", "CmdlineEnter")
     :version("1.*")
-    :dep(Plugin:new("saghen/blink.compat"):version("2.*"):opts({}))
     :dep("L3MON4D3/LuaSnip")
-    :dep("f3fora/cmp-spell")
-    :dep("kdheepak/cmp-latex-symbols")
+    :dep("erooke/blink-cmp-latex")
     :dep("mikavilpas/blink-ripgrep.nvim")
     :dep("xzbdmw/colorful-menu.nvim")
     :opts({
@@ -110,15 +107,14 @@ return Plugin:new("saghen/blink.cmp")
                     score_offset = -15,
                     max_items = 3,
                 },
-                spell = {
-                    name = "Spell",
-                    module = "blink.compat.source",
-                    opts = { cmp_name = "spell" },
-                },
-                latex_symbols = {
+                latex = {
                     name = "LaTeX",
-                    module = "blink.compat.source",
-                    opts = { cmp_name = "latex_symbols" },
+                    module = "blink-cmp-latex",
+                    opts = {
+                        insert_command = function(ctx)
+                            return vim.bo[ctx.bufnr].filetype == "tex"
+                        end,
+                    },
                 },
             },
         },

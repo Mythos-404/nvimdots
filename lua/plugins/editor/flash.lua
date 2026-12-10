@@ -1,9 +1,8 @@
 local Plugin = require("core.plugin")
 local map_callback = require("keymap.bind").map_callback
 
-return Plugin:new("pedro757/flash.nvim")
+return Plugin:new("folke/flash.nvim")
     :on("VeryLazy")
-    :branch("fix/neovim-0.13-search-state")
     :opts({
         labels = "asdfghjklqwertyuiopzxcvbnm",
         label = {
@@ -27,6 +26,8 @@ return Plugin:new("pedro757/flash.nvim")
             :with_desc("flash: Jump"),
         ["nv|S"] = map_callback(function() require("flash").treesitter() end)
             :with_desc("flash: Treesitter"),
+        ["o|m"] = map_callback(function() require("flash").treesitter() end)
+            :with_desc("jump: Operate across syntax tree"),
         ["o|r"] = map_callback(function() require("flash").remote() end)
             :with_desc("flash: Remote"),
         ["x|r"] = map_callback(function() require("flash").remote() end)
