@@ -1,11 +1,6 @@
 local Plugin = require("core.plugin")
 local map_callback = require("keymap.bind").map_callback
 
-local icons = {
-    ui = require("utils.icons").get("ui"),
-    dap = require("utils.icons").get("dap"),
-}
-
 local plugin = Plugin:new("mfussenegger/nvim-dap")
     :lazy(true)
     :cmd(
@@ -19,66 +14,34 @@ local plugin = Plugin:new("mfussenegger/nvim-dap")
         "DapStepOut",
         "DapTerminate"
     )
-    :dep(Plugin:new("rcarriga/nvim-dap-ui"):dep("nvim-neotest/nvim-nio"):opts({
-        force_buffers = true,
-        icons = {
-            expanded = icons.ui.ArrowOpen,
-            collapsed = icons.ui.ArrowClosed,
-            current_frame = icons.ui.Indicator,
-        },
-        mappings = {
-            edit = "e",
-            expand = { "<Tab>", "<2-LeftMouse>" },
-            open = "o",
-            remove = "d",
-            repl = "r",
-            toggle = "t",
-        },
-        layouts = {
-            {
-                elements = {
-                    { id = "scopes", size = 0.3 },
-                    { id = "watches", size = 0.3 },
-                    { id = "stacks", size = 0.3 },
-                    { id = "breakpoints", size = 0.1 },
-                },
-                size = 0.34,
-                position = "right",
-            },
-            {
-                elements = {
-                    { id = "repl", size = 0.55 },
-                    { id = "console", size = 0.45 },
-                },
-                position = "bottom",
-                size = 0.25,
-            },
-        },
-        controls = {
-            enabled = true,
-            element = "repl",
-            icons = {
-                pause = icons.dap.Pause,
-                play = icons.dap.Play,
-                step_into = icons.dap.StepInto,
-                step_over = icons.dap.StepOver,
-                step_out = icons.dap.StepOut,
-                step_back = icons.dap.StepBack,
-                run_last = icons.dap.RunLast,
-                terminate = icons.dap.Terminate,
-            },
-        },
-        floating = {
-            max_height = nil,
-            max_width = nil,
-            border = "single",
-            mappings = {
-                close = { "q", "<Esc>" },
-            },
-        },
-        render = { indent = 1, max_value_lines = 85 },
-    }))
-    :dep("LiadOz/nvim-dap-repl-highlights")
+    :dep(Plugin:new("rcarriga/nvim-dap-ui")
+        :dep("nvim-neotest/nvim-nio")
+        :opts(require("plugins.tool.dap.ui").opts))
+    :dep(Plugin:new("LiadOz/nvim-dap-repl-highlights")
+        :init(function(p)
+            vim.api.nvim_create_autocmd("User", {
+                group = vim.api.nvim_create_augroup("nvim_dap_repl_highlights_register", { clear = true }),
+                pattern = "TSUpdate",
+                callback = function()
+                    require("nvim-treesitter.parsers").dap_repl = {
+                        install_info = {
+                            path = p.dir,
+                        },
+                    }
+                end,
+            })
+        end)
+        :config(function()
+            require("nvim-dap-repl-highlights").setup()
+            -- Upstream passes nil to LanguageTree:register_cbs, which errors on newer Neovim.
+            local ts_override = require("nvim-dap-repl-highlights.treesitter_override")
+            local orig_get_parser = ts_override.get_parser
+            ts_override.get_parser = function(bufnr, lang, opts)
+                opts = opts or {}
+                opts.buf_attach_cbs = opts.buf_attach_cbs or {}
+                return orig_get_parser(bufnr, lang, opts)
+            end
+        end))
     :dep(Plugin:new("theHamsta/nvim-dap-virtual-text"):opts({
         display_callback = function(variable, _, _, _, _)
             return " " .. variable.value
@@ -119,9 +82,7 @@ local plugin = Plugin:new("mfussenegger/nvim-dap")
             require("dapui").close()
         end):with_desc("debug: Close debug UI"),
     })
-    :config(function()
-        require("plugins.tool.dap.config")
-    end)
+    :config(require("plugins.tool.dap.setup"))
 
 if require("core.tools").use_mason() then
     plugin:dep(Plugin:new("jay-babu/mason-nvim-dap.nvim"):dep("mason-org/mason.nvim"))

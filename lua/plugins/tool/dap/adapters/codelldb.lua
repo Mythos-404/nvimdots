@@ -1,7 +1,7 @@
 -- https://github.com/mfussenegger/nvim-dap/wiki/C-C---Rust-(via--codelldb)
 return function()
     local dap = require("dap")
-    local utils = require("utils.dap")
+    local helpers = require("plugins.tool.dap.helpers")
     local is_windows = require("core.global").is_windows
 
     dap.adapters.codelldb = function(callback)
@@ -23,7 +23,7 @@ return function()
             type = "codelldb",
             request = "launch",
             program = function()
-                return utils.input_exec_path()
+                return helpers.input_exec_path()
             end,
             cwd = "${workspaceFolder}",
             stopOnEntry = false,
@@ -34,10 +34,10 @@ return function()
             type = "codelldb",
             request = "launch",
             program = function()
-                return utils.input_exec_path()
+                return helpers.input_exec_path()
             end,
             args = function()
-                return utils.input_args()
+                return helpers.input_args()
             end,
             cwd = "${workspaceFolder}",
             stopOnEntry = false,
@@ -48,7 +48,7 @@ return function()
             type = "codelldb",
             request = "attach",
             program = function()
-                return utils.input_exec_path()
+                return helpers.input_exec_path()
             end,
             stopOnEntry = false,
             waitFor = true,

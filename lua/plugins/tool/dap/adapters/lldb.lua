@@ -1,25 +1,31 @@
 -- https://github.com/mfussenegger/nvim-dap/wiki/Debug-Adapter-installation#ccrust-via-lldb-vscode
 return function()
     local dap = require("dap")
-    local utils = require("utils.dap")
+    local helpers = require("plugins.tool.dap.helpers")
+    local tools = require("core.tools")
 
-    dap.adapters.lldb = {
-        type = "executable",
-        command = vim.fn.exepath("lldb-vscode"),
-    }
+    dap.adapters.lldb = function(callback)
+        local command = tools.executable("lldb-dap", true) or tools.executable("lldb-vscode")
+        if not command then return end
+        callback({
+            type = "executable",
+            command = command,
+            name = "lldb",
+        })
+    end
     dap.configurations.c = {
         {
             name = "Launch",
             type = "lldb",
             request = "launch",
             program = function()
-                return utils.input_exec_path()
+                return helpers.input_exec_path()
             end,
             cwd = "${workspaceFolder}",
             args = function()
-                return utils.input_args()
+                return helpers.input_args()
             end,
-            env = utils.get_env(),
+            env = helpers.get_env(),
             runInTerminal = false,
         },
     }

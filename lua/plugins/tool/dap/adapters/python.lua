@@ -1,7 +1,7 @@
 -- https://github.com/mfussenegger/nvim-dap/wiki/Debug-Adapter-installation#python
 return function()
     local dap = require("dap")
-    local utils = require("utils.dap")
+    local helpers = require("plugins.tool.dap.helpers")
     local is_windows = require("core.global").is_windows
     local tools = require("core.tools")
 
@@ -57,7 +57,7 @@ return function()
             name = "Debug",
             console = "integratedTerminal",
             program = function()
-                return utils.input_file_path()
+                return helpers.input_file_path()
             end,
             pythonPath = function()
                 local venv = vim.env.CONDA_PREFIX
@@ -74,7 +74,7 @@ return function()
             name = "Debug (using venv)",
             console = "integratedTerminal",
             program = function()
-                return utils.input_file_path()
+                return helpers.input_file_path()
             end,
             pythonPath = function()
                 local cwd, venv = vim.fn.getcwd(), vim.env.VIRTUAL_ENV

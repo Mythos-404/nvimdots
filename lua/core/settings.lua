@@ -184,6 +184,7 @@ settings["treesitter_deps"] = {
     "c",
     "cpp",
     "css",
+    "dap_repl",
     "go",
     "gomod",
     "html",

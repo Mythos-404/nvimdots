@@ -1,7 +1,7 @@
 -- https://github.com/mfussenegger/nvim-dap/wiki/Debug-Adapter-installation#go
 return function()
     local dap = require("dap")
-    local utils = require("utils.dap")
+    local helpers = require("plugins.tool.dap.helpers")
 
     dap.adapters.go = function(callback)
         local command = require("core.tools").executable("dlv")
@@ -25,7 +25,7 @@ return function()
             request = "launch",
             cwd = "${workspaceFolder}",
             program = function()
-                return utils.input_file_path()
+                return helpers.input_file_path()
             end,
             console = "integratedTerminal",
             showLog = true,
@@ -38,10 +38,10 @@ return function()
             request = "launch",
             cwd = "${workspaceFolder}",
             program = function()
-                return utils.input_file_path()
+                return helpers.input_file_path()
             end,
             args = function()
-                return utils.input_args()
+                return helpers.input_args()
             end,
             console = "integratedTerminal",
             showLog = true,
@@ -54,10 +54,10 @@ return function()
             request = "launch",
             cwd = "${workspaceFolder}",
             program = function()
-                return utils.input_exec_path()
+                return helpers.input_exec_path()
             end,
             args = function()
-                return utils.input_args()
+                return helpers.input_args()
             end,
             console = "integratedTerminal",
             mode = "exec",
@@ -71,7 +71,7 @@ return function()
             request = "launch",
             cwd = "${workspaceFolder}",
             program = function()
-                return utils.input_file_path()
+                return helpers.input_file_path()
             end,
             console = "integratedTerminal",
             mode = "test",
