@@ -119,23 +119,125 @@ M.select_chat_model = function()
     local action_state = require("telescope.actions.state")
     local finder = require("telescope.finders")
     local pickers = require("telescope.pickers")
-    local type = require("telescope.themes").get_dropdown()
+    local theme = require("telescope.themes").get_dropdown()
     local conf = require("telescope.config").values
     local ai = require("utils.ai")
-    local models = ai.get_codecompanion_models()
-    local current_model = vim.g.current_chat_model or ai.get_codecompanion_default_model()
+    local choices = ai.get_all_codecompanion_choices()
+
+    if #choices == 0 then
+        vim.notify("No AI adapters configured in core.settings.ai_adapters", vim.log.levels.WARN, { title = "CodeCompanion" })
+        return
+    end
 
     pickers
-        .new(type, {
-            prompt_title = "(CodeCompanion) Select Model",
-            finder = finder.new_table({ results = models }),
-            sorter = conf.generic_sorter(type),
+        .new(theme, {
+            prompt_title = "(CodeCompanion) Select Adapter & Model",
+            finder = finder.new_table({
+                results = choices,
+                entry_maker = function(entry)
+                    return {
+                        value = entry,
+                        display = entry.label,
+                        ordinal = entry.adapter .. " " .. entry.adapter_label .. " " .. (entry.model or ""),
+                    }
+                end,
+            }),
+            sorter = conf.generic_sorter(theme),
             attach_mappings = function(bufnr)
                 actions.select_default:replace(function()
                     actions.close(bufnr)
-                    current_model = action_state.get_selected_entry()[1]
-                    vim.g.current_chat_model = current_model
-                    vim.notify("Model selected: " .. current_model, vim.log.levels.INFO, { title = "CodeCompanion" })
+                    local selection = action_state.get_selected_entry()
+                    if not selection then return end
+                    local choice = selection.value
+                    ai.set_codecompanion_selection(choice.adapter, choice.model)
+
+                    local ok_cfg, cc_config = pcall(require, "codecompanion.config")
+                    if ok_cfg and cc_config.interactions then
+                        for _, key in ipairs({ "chat", "inline", "cmd", "background" }) do
+                            if cc_config.interactions[key] then
+                                cc_config.interactions[key].adapter = choice.adapter
+                            end
+                        end
+                    end
+
+                    local ok_cc, codecompanion = pcall(require, "codecompanion")
+                    if ok_cc and codecompanion.last_chat then
+                        local chat = codecompanion.last_chat()
+                        if chat and chat.change_adapter then
+                            pcall(chat.change_adapter, chat, {
+                                adapter = choice.adapter,
+                                model = choice.model,
+                            })
+                        end
+                    end
+
+                    vim.notify(
+                        ("Adapter: %s | Model: %s"):format(choice.adapter_label, choice.model or "default"),
+                        vim.log.levels.INFO,
+                        { title = "CodeCompanion" }
+                    )
+                end)
+
+                return true
+            end,
+        })
+        :find()
+end
+
+M.select_minuet_preset = function()
+    local actions = require("telescope.actions")
+    local action_state = require("telescope.actions.state")
+    local finder = require("telescope.finders")
+    local pickers = require("telescope.pickers")
+    local theme = require("telescope.themes").get_dropdown()
+    local conf = require("telescope.config").values
+    local ai = require("utils.ai")
+
+    local presets = ai.get_minuet_presets()
+    local names = vim.tbl_keys(presets)
+    table.sort(names)
+
+    if #names == 0 then
+        vim.notify("No Minuet-compatible adapters found in core.settings.ai_adapters", vim.log.levels.WARN, { title = "Minuet" })
+        return
+    end
+
+    local current = ai.get_prediction_adapter_name()
+    local choices = {}
+    for _, name in ipairs(names) do
+        local preset = presets[name]
+        local provider_opts = preset.provider_options[preset.provider] or {}
+        local marker = (name == current) and "* " or "  "
+        table.insert(choices, {
+            name = name,
+            provider = preset.provider,
+            model = provider_opts.model or "default",
+            label = ("%s%s · %s (%s)"):format(marker, name, provider_opts.model or "default", preset.provider),
+        })
+    end
+
+    pickers
+        .new(theme, {
+            prompt_title = "(Minuet) Select Preset",
+            finder = finder.new_table({
+                results = choices,
+                entry_maker = function(entry)
+                    return {
+                        value = entry,
+                        display = entry.label,
+                        ordinal = entry.name .. " " .. entry.model .. " " .. entry.provider,
+                    }
+                end,
+            }),
+            sorter = conf.generic_sorter(theme),
+            attach_mappings = function(bufnr)
+                actions.select_default:replace(function()
+                    actions.close(bufnr)
+                    local selection = action_state.get_selected_entry()
+                    if not selection then return end
+                    local choice = selection.value
+                    ai.set_active_minuet_preset(choice.name)
+                    require("minuet").change_preset(choice.name)
                 end)
 
                 return true

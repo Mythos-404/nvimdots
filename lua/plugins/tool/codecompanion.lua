@@ -33,7 +33,7 @@ return Plugin:new("olimorris/codecompanion.nvim")
                     schema = {
                         model = {
                             default = function()
-                                return vim.g.current_chat_model or ai.get_adapter_default_model(adapter)
+                                return ai.get_selected_model(adapter_key)
                             end,
                         },
                     },
@@ -45,6 +45,8 @@ return Plugin:new("olimorris/codecompanion.nvim")
                 end
 
                 if adapter.type == "openai-compatible" then
+                    opts.name = adapter_key
+                    opts.formatted_name = adapter.name or adapter_key
                     opts.env.url = adapter.base_url
                     opts.env.chat_url = adapter.chat_url or "/v1/chat/completions"
                 end
@@ -53,7 +55,7 @@ return Plugin:new("olimorris/codecompanion.nvim")
             end
         end
 
-        vim.g.current_chat_model = current_model
+        ai.set_codecompanion_selection(codecompanion_adapter, current_model)
 
         require("codecompanion").setup({
             opts = {

@@ -40,6 +40,15 @@ settings["ai_adapters"] = {
         default_model = "deepseek-v4-flash",
         fim_model = "deepseek-chat",
     },
+    minimax = {
+        type = "openai-compatible",
+        name = "MiniMax",
+        api_key = "NVIM_MINIMAX_API_KEY",
+        base_url = "https://api.minimax.cn",
+        chat_url = "/v1/chat/completions",
+        models = { "MiniMax-M4" },
+        default_model = "MiniMax-M4",
+    },
 }
 
 -- Default CodeCompanion adapter. Must be a key in `ai_adapters`.
