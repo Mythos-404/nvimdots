@@ -47,7 +47,7 @@ return Plugin:new("L3MON4D3/LuaSnip")
             },
         })
 
-        local snippet_path = vim.fn.stdpath("config") .. "/snippets"
+        local snippet_path = require("core.global").vim_path .. "/snippets"
         local loader_opts = {
             paths = { snippet_path },
             fs_event_providers = {

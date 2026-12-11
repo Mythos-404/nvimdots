@@ -9,7 +9,7 @@ local icons = {
     git = require("utils.icons").get("git", true),
 }
 
-local avatar_file = vim.fn.stdpath("config") .. "/assets/avatar.png"
+local avatar_file = require("core.global").vim_path .. "/assets/avatar.png"
 local avatar_w, avatar_h = 60, 25
 local avatar_enabled = nil
 local function has_avatar()

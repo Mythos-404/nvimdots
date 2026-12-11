@@ -1,15 +1,17 @@
 local Plugin = require("core.plugin")
 local map_cmd = require("keymap.bind").map_cmd
 
+local has_nix_parsers = vim.env.NVIMDOTS_NIX_PARSERS ~= nil and vim.env.NVIMDOTS_NIX_PARSERS ~= ""
+
 return {
     Plugin:new("nvim-treesitter/nvim-treesitter")
         :lazy(false)
         :branch("main")
-        :build(function()
+        :build(not has_nix_parsers and function()
             if #vim.api.nvim_list_uis() > 0 then
                 vim.api.nvim_command([[TSUpdate]])
             end
-        end)
+        end or false)
         :config(function(_, opts)
             vim.schedule(function()
                 vim.api.nvim_set_option_value("indentexpr", "v:lua.require'nvim-treesitter'.indentexpr()", {})
@@ -17,12 +19,15 @@ return {
                 local ts = require("nvim-treesitter")
                 ts.setup(opts or {})
 
+                if has_nix_parsers then return end
+
                 local installed = {}
                 for _, lang in ipairs(ts.get_installed()) do
                     installed[lang] = true
                 end
                 local missing = vim.tbl_filter(function(lang)
-                    return not installed[lang]
+                    if installed[lang] then return false end
+                    return #vim.api.nvim_get_runtime_file("parser/" .. lang .. ".*", false) == 0
                 end, require("core.settings").treesitter_deps)
                 if #missing > 0 then
                     ts.install(missing)

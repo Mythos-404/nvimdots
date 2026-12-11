@@ -1,4 +1,11 @@
-# home-manager module for the Mythos-404/nvimdots neovim setup
+# Home Manager module for Mythos-404/nvimdots.
+#
+# Philosophy:
+# - Neovim's own runtime dependencies and pre-compiled native plugins/parsers are
+#   provided declaratively by Nix and scoped strictly to Neovim's wrapper PATH.
+# - No global compilers, no LD_LIBRARY_PATH/CPATH FHS hacks, and no shell PATH pollution.
+# - Language servers, formatters, linters, and debuggers come from each project's
+#   devShell (with an opt-in `withDefaultTools` switch for global fallbacks).
 {
   config,
   lib,
@@ -7,252 +14,114 @@
 }:
 let
   cfg = config.programs.neovim.nvimdots;
-  inherit (lib) flip warn const;
+  tools = import ../tools.nix { inherit pkgs lib; };
   inherit (lib.attrsets) optionalAttrs;
   inherit (lib.lists) optionals;
   inherit (lib.modules) mkIf;
   inherit (lib.options) mkEnableOption mkOption literalExpression;
-  inherit (lib.strings) concatStringsSep versionOlder versionAtLeast;
-  inherit (lib.types)
-    listOf
-    coercedTo
-    package
-    functionTo
-    ;
+  inherit (lib.types) listOf package;
 in
 {
-  options = {
-    programs.neovim = {
-      nvimdots = {
-        enable = mkEnableOption ''
-          Activate this nvimdots configuration.
-          Have a look at https://github.com/Mythos-404/nvimdots for details
+  options.programs.neovim.nvimdots = {
+    enable = mkEnableOption ''
+      Mythos-404/nvimdots Neovim configuration.
+    '';
+
+    withDefaultTools = mkEnableOption ''
+      Include the default LSP, formatter, linter, and DAP toolset inside Neovim's
+      wrapped PATH. Disabled by default so project devShells remain the single source
+      of truth for language toolchains.
+    '';
+
+    withImagePreview = mkEnableOption ''
+      Include `imagemagick` and `ascii-image-converter` in Neovim's wrapped PATH
+      for `snacks.image` and the dashboard ASCII avatar.
+    '';
+
+    extraPackages = mkOption {
+      type = listOf package;
+      default = [ ];
+      example = literalExpression "[ pkgs.nil pkgs.nixfmt-rfc-style ]";
+      description = ''
+        Extra packages added strictly to Neovim's wrapped PATH (not leaked into
+        `home.packages`).
+      '';
+    };
+
+    bindLazyLock = mkEnableOption ''
+      Bind lazy-lock.json from this repository read-only to $XDG_CONFIG_HOME/nvim.
+      Mutually exclusive with `mergeLazyLock`.
+    '';
+
+    mergeLazyLock = mkEnableOption ''
+      Merge the repository's lazy-lock.json with an existing mutable lockfile in
+      $XDG_CONFIG_HOME/nvim on Home Manager activation (upstream entries take priority).
+      Mutually exclusive with `bindLazyLock`.
+    '';
+  };
+
+  config = mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = !(cfg.bindLazyLock && cfg.mergeLazyLock);
+        message = "programs.neovim.nvimdots: bindLazyLock and mergeLazyLock cannot be enabled at the same time.";
+      }
+    ];
+
+    xdg.configFile = {
+      "nvim/init.lua".source = ../../init.lua;
+      "nvim/lua".source = ../../lua;
+      "nvim/after".source = ../../after;
+      "nvim/plugin".source = ../../plugin;
+      "nvim/snippets".source = ../../snippets;
+      "nvim/assets".source = ../../assets;
+      "nvim/treesitter.json".source = ../../treesitter.json;
+    }
+    // optionalAttrs cfg.bindLazyLock {
+      "nvim/lazy-lock.json".source = ../../lazy-lock.json;
+    }
+    // optionalAttrs cfg.mergeLazyLock {
+      "nvim/lazy-lock.nix.json" = {
+        source = ../../lazy-lock.json;
+        onChange = ''
+          lock="${config.xdg.configHome}/nvim/lazy-lock.json"
+          src="${config.xdg.configFile."nvim/lazy-lock.nix.json".source}"
+          if [ -f "$lock" ]; then
+            tmp=$(${pkgs.coreutils}/bin/mktemp)
+            ${lib.getExe pkgs.jq} -r -s '.[0] * .[1]' "$lock" "$src" > "$tmp" && ${pkgs.coreutils}/bin/mv "$tmp" "$lock"
+          else
+            ${pkgs.coreutils}/bin/install -m 644 "$src" "$lock"
+          fi
         '';
-        bindLazyLock = mkEnableOption ''
-          Bind lazy-lock.json in your repository to $XDG_CONFIG_HOME/nvim.
-          Very powerful in terms of keeping the environment consistent, but has the following side effects.
-          You cannot update it even if you run the Lazy command, because it binds read-only.
-          You need to remove lazy-lock.json before enabling this option if `mergeLazyLock` is set.
-        '';
-        mergeLazyLock = mkEnableOption ''
-          Merges the managed lazy-lock.json with the existing one under $XDG_CONFIG_HOME/nvim if its hash has changed on activation.
-          Upstream package version changes have high priority.
-          This means changes to lazy-lock.json in the config directory (likely due to installing package) will be preserved.
-          In other words, it achieves environment consistency while remaining adaptable to changes.
-          You need to unlink lazy-lock.json before enabling this option if `bindLazyLock` is set.
-        '';
-        setBuildEnv = mkEnableOption ''
-          Sets environment variables that resolve build dependencies as required by `mason.nvim` and `nvim-treesitter`
-          Environment variables are only visible to `nvim` and have no effect on any parent sessions.
-          Optional for language tools supplied by project devShells; may still be needed for plugin builds.
-        '';
-        withBuildTools = mkEnableOption ''
-          Include basic build tools like `gcc` and `pkg-config`.
-          Enable when plugins need to compile native dependencies.
-        '';
-        withHaskell = mkEnableOption ''
-          Enable the Haskell compiler. Set to `true` to
-          use Haskell plugins.
-        '';
-        extraHaskellPackages = mkOption {
-          type =
-            let
-              fromType = listOf package;
-            in
-            coercedTo fromType (flip warn const ''
-              Assigning a plain list to extraHaskellPackages is deprecated.
-                     Please assign a function taking a package set as argument, so
-                       extraHaskellPackages = [ pkgs.haskellPackages.xxx ];
-                     should become
-                       extraHaskellPackages = ps: [ ps.xxx ];
-            '') (functionTo fromType);
-          default = _: [ ];
-          defaultText = literalExpression "ps: [ ]";
-          example = literalExpression "hsPkgs: with hsPkgs; [ mtl ]";
-          description = ''
-            The extra Haskell packages required for your plugins to work.
-            This option accepts a function that takes a Haskell package set as an argument,
-            and selects the required Haskell packages from this package set.
-            See the example for more info.
-          '';
-        };
-        extraDependentPackages = mkOption {
-          type = listOf package;
-          default = [ ];
-          example = literalExpression "[ pkgs.openssl ]";
-          description = "Extra build depends to add `LIBRARY_PATH` and `CPATH`.";
-        };
       };
+    };
+
+    programs.neovim = {
+      enable = true;
+
+      withNodeJs = false;
+      withPython3 = true;
+      withRuby = false;
+
+      extraPython3Packages = ps: [ ps.pynvim ];
+
+      extraPackages =
+        tools.corePackages
+        ++ optionals cfg.withImagePreview tools.imagePackages
+        ++ optionals cfg.withDefaultTools tools.defaultDevTools
+        ++ cfg.extraPackages;
+
+      extraWrapperArgs = [
+        "--set"
+        "NVIMDOTS_TOOL_BACKEND"
+        "system"
+        "--set"
+        "NVIMDOTS_NIX_PLUGINS"
+        "${tools.nativePlugins}"
+        "--set"
+        "NVIMDOTS_NIX_PARSERS"
+        "${tools.treesitterParsers}"
+      ];
     };
   };
-  config =
-    let
-      # Inspired from https://github.com/NixOS/nixpkgs/blob/nixos-unstable/nixos/modules/programs/nix-ld.nix
-      build-dependent-pkgs =
-        builtins.filter (package: !package.meta.unsupported) [
-          # manylinux
-          pkgs.acl
-          pkgs.attr
-          pkgs.bzip2
-          pkgs.curl
-          pkgs.glibc
-          pkgs.libsodium
-          pkgs.libssh
-          pkgs.libxml2
-          pkgs.openssl
-          pkgs.stdenv.cc.cc
-          pkgs.stdenv.cc.cc.lib
-          pkgs.systemd
-          pkgs.util-linux
-          pkgs.xz
-          pkgs.zlib
-          pkgs.zstd
-          # Packages not included in `nix-ld`'s NixOSModule
-          pkgs.glib
-          pkgs.libcxx
-        ]
-        ++ cfg.extraDependentPackages;
-
-      neovim-build-deps = pkgs.buildEnv {
-        name = "neovim-build-deps";
-        paths = build-dependent-pkgs;
-        extraOutputsToInstall = [ "dev" ];
-        pathsToLink = [
-          "/lib"
-          "/include"
-        ];
-        ignoreCollisions = true;
-      };
-
-      buildEnv = [
-        "CPATH=\${CPATH:+\${CPATH}:}${neovim-build-deps}/include"
-        "CPLUS_INCLUDE_PATH=\${CPLUS_INCLUDE_PATH:+\${CPLUS_INCLUDE_PATH}:}:${neovim-build-deps}/include/c++/v1"
-        "LD_LIBRARY_PATH=\${LD_LIBRARY_PATH:+\${LD_LIBRARY_PATH}:}${neovim-build-deps}/lib"
-        "LIBRARY_PATH=\${LIBRARY_PATH:+\${LIBRARY_PATH}:}${neovim-build-deps}/lib"
-        "NIX_LD_LIBRARY_PATH=\${NIX_LD_LIBRARY_PATH:+\${NIX_LD_LIBRARY_PATH}:}${neovim-build-deps}/lib"
-        "PKG_CONFIG_PATH=\${PKG_CONFIG_PATH:+\${PKG_CONFIG_PATH}:}${neovim-build-deps}/include/pkgconfig"
-      ];
-    in
-    mkIf cfg.enable {
-      assertions = [
-        {
-          assertion = !(cfg.bindLazyLock && cfg.mergeLazyLock);
-          message = "bindLazyLock and mergeLazyLock cannot be enabled at the same time.";
-        }
-      ];
-      xdg.configFile = {
-        "nvim/init.lua".source = ../../init.lua;
-        "nvim/lua".source = ../../lua;
-        "nvim/after".source = ../../after;
-        "nvim/plugin".source = ../../plugin;
-        "nvim/snippets".source = ../../snippets;
-        "nvim/assets".source = ../../assets;
-      }
-      // optionalAttrs cfg.bindLazyLock {
-        "nvim/lazy-lock.json".source = ../../lazy-lock.json;
-      }
-      // optionalAttrs cfg.mergeLazyLock {
-        "nvim/lazy-lock.nix.json" = {
-          source = ../../lazy-lock.json;
-          onChange = ''
-            if [ -f ${config.xdg.configHome}/nvim/lazy-lock.json ]; then
-              tmp=$(mktemp)
-              ${pkgs.jq}/bin/jq -r -s '.[0] * .[1]' ${config.xdg.configHome}/nvim/lazy-lock.json ${
-                config.xdg.configFile."nvim/lazy-lock.nix.json".source
-              } > "''${tmp}" && mv "''${tmp}" ${config.xdg.configHome}/nvim/lazy-lock.json
-            else
-              ${pkgs.rsync}/bin/rsync --chmod 644 ${
-                config.xdg.configFile."nvim/lazy-lock.nix.json".source
-              } ${config.xdg.configHome}/nvim/lazy-lock.json
-            fi
-          '';
-        };
-      };
-      home = {
-        packages = [
-          pkgs.ripgrep
-        ];
-        shellAliases = optionalAttrs (cfg.setBuildEnv && (versionOlder config.home.stateVersion "24.05")) {
-          nvim = concatStringsSep " " buildEnv + " nvim";
-        };
-      };
-      programs.neovim = {
-        enable = true;
-
-        withNodeJs = true;
-        withPython3 = true;
-        withRuby = false;
-
-        extraPackages = [
-          # Dependent packages used by default plugins
-          pkgs.tree-sitter
-          pkgs.fzf
-          pkgs.fd
-          # Runtime helpers for mason.nvim (download/extract)
-          pkgs.unzip
-          pkgs.wget
-          # UI helpers (snacks dashboard avatar / image)
-          pkgs.ascii-image-converter
-          pkgs.imagemagick
-        ]
-        ++ optionals cfg.withBuildTools [
-          pkgs.cargo
-          pkgs.clang
-          pkgs.cmake
-          pkgs.curl
-          pkgs.gcc
-          pkgs.gnumake
-          pkgs.go
-          pkgs.luaPackages.luarocks
-          pkgs.ninja
-          pkgs.pkg-config
-          pkgs.rustc
-          pkgs.yarn
-          pkgs.nodejs
-          pkgs.xmake
-        ]
-        ++ optionals cfg.withHaskell [
-          (pkgs.writeShellApplication {
-            name = "stack";
-            text = ''
-              exec "${pkgs.stack}/bin/stack" "--extra-include-dirs=${config.home.profileDirectory}/lib/nvim-depends/include" "--extra-lib-dirs=${config.home.profileDirectory}/lib/nvim-depends/lib" "$@"
-            '';
-          })
-          (pkgs.haskellPackages.ghcWithPackages (ps: cfg.extraHaskellPackages ps))
-        ];
-
-        extraPython3Packages =
-          ps: with ps; [
-            pynvim
-          ];
-      }
-      // optionalAttrs (versionAtLeast config.home.stateVersion "24.05") {
-        extraWrapperArgs = optionals cfg.setBuildEnv [
-          "--suffix"
-          "CPATH"
-          ":"
-          "${neovim-build-deps}/include"
-          "--suffix"
-          "CPLUS_INCLUDE_PATH"
-          ":"
-          "${neovim-build-deps}/include/c++/v1"
-          "--suffix"
-          "LD_LIBRARY_PATH"
-          ":"
-          "${neovim-build-deps}/lib"
-          "--suffix"
-          "LIBRARY_PATH"
-          ":"
-          "${neovim-build-deps}/lib"
-          "--suffix"
-          "PKG_CONFIG_PATH"
-          ":"
-          "${neovim-build-deps}/include/pkgconfig"
-          "--suffix"
-          "NIX_LD_LIBRARY_PATH"
-          ":"
-          "${neovim-build-deps}/lib"
-        ];
-      };
-    };
 }

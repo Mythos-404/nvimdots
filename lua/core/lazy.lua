@@ -91,6 +91,45 @@ local function collect_entry_files(plugin_dir)
     return files
 end
 
+---Redirect plugins with Nix-prebuilt native binaries to `/nix/store` and disable runtime builds.
+---@param spec string|table
+---@param nix_plugins_dir string
+---@return string|table
+local function apply_nix_prebuilt(spec, nix_plugins_dir)
+    if type(spec) == "string" then
+        local name = spec:match("[^/]+$")
+        if name then
+            local nix_path = nix_plugins_dir .. "/" .. name
+            if vim.uv.fs_stat(nix_path) then
+                return { spec, dir = nix_path, build = false }
+            end
+        end
+        return spec
+    end
+
+    if type(spec) ~= "table" then return spec end
+
+    local repo = spec[1]
+    local name = spec.name or (type(repo) == "string" and repo:match("[^/]+$") or nil)
+    if name then
+        local nix_path = nix_plugins_dir .. "/" .. name
+        if vim.uv.fs_stat(nix_path) then
+            spec.dir = nix_path
+            spec.build = false
+            spec.version = nil
+            spec.branch = nil
+        end
+    end
+
+    if type(spec.dependencies) == "table" then
+        for i, dep in ipairs(spec.dependencies) do
+            spec.dependencies[i] = apply_nix_prebuilt(dep, nix_plugins_dir)
+        end
+    end
+
+    return spec
+end
+
 function M.setup()
     local global = require("core.global")
     local settings = require("core.settings")
@@ -171,6 +210,27 @@ function M.setup()
     end
 
 
+    local nix_plugins_dir = vim.env.NVIMDOTS_NIX_PLUGINS
+    if nix_plugins_dir and nix_plugins_dir ~= "" then
+        for i, spec in ipairs(specs) do
+            specs[i] = apply_nix_prebuilt(spec, nix_plugins_dir)
+        end
+    end
+
+    local extra_rtp_paths = {}
+    local nix_config_dir = vim.env.NVIMDOTS_CONFIG_DIR
+    if nix_config_dir and nix_config_dir ~= "" then
+        nix_config_dir = vim.fs.normalize(nix_config_dir)
+        table.insert(extra_rtp_paths, nix_config_dir)
+        table.insert(extra_rtp_paths, nix_config_dir .. "/after")
+    end
+    local nix_parsers_dir = vim.env.NVIMDOTS_NIX_PARSERS
+    if nix_parsers_dir and nix_parsers_dir ~= "" then
+        nix_parsers_dir = vim.fs.normalize(nix_parsers_dir)
+    else
+        nix_parsers_dir = nil
+    end
+
     local icons = {
         kind = icons_mod.get("kind"),
         documents = icons_mod.get("documents"),
@@ -228,7 +288,7 @@ function M.setup()
             reset_packpath = true,
             rtp = {
                 reset = true,
-                paths = {},
+                paths = extra_rtp_paths,
                 disabled_plugins = {
                     "2html_plugin",
                     "getscript",
@@ -255,6 +315,11 @@ function M.setup()
             },
         },
     })
+
+    if nix_parsers_dir then
+        -- Prepend after lazy.setup() so Nix-built parsers take precedence over $VIMRUNTIME/parser.
+        vim.opt.rtp:prepend(nix_parsers_dir)
+    end
 end
 
 return M

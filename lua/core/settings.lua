@@ -187,33 +187,28 @@ settings["formatter_deps"] = {
 ---@type string[]
 settings["lint_deps"] = { "actionlint", "shellcheck" }
 
+---Load a JSON string array from the config root (shared with Nix).
+---@param filename string
+---@return string[]
+local function load_json_list(filename)
+    local path = require("core.global").vim_path .. "/" .. filename
+    local file = io.open(path, "r")
+    if not file then return {} end
+    local content = file:read("*a")
+    file:close()
+    local ok, parsed = pcall(vim.json.decode, content)
+    if ok and type(parsed) == "table" then
+        return parsed
+    end
+    return {}
+end
+
 -- Set the Treesitter parsers that will be installed during bootstrap here.
+-- Shared with `nixos/tools.nix` via `treesitter.json` at the repo root.
 -- Check the below link for all supported languages:
 -- https://github.com/nvim-treesitter/nvim-treesitter#supported-languages
 ---@type string[]
-settings["treesitter_deps"] = {
-    "bash",
-    "c",
-    "cpp",
-    "css",
-    "dap_repl",
-    "go",
-    "gomod",
-    "html",
-    "javascript",
-    "json",
-    "latex",
-    "lua",
-    "make",
-    "markdown",
-    "markdown_inline",
-    "python",
-    "rust",
-    "typescript",
-    "vimdoc",
-    "vue",
-    "yaml",
-}
+settings["treesitter_deps"] = load_json_list("treesitter.json")
 
 -- Set the options for neovim's gui clients like `neovide` and `neovim-qt` here.
 -- NOTE: Currently, only the following options related to the GUI are supported. Other entries will be IGNORED.
