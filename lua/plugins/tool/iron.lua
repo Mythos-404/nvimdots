@@ -4,7 +4,16 @@ local map_callback = require("keymap.bind").map_callback
 
 return Plugin:new("Vigemus/iron.nvim")
     :lazy(true)
-    :on("VeryLazy")
+    :cmd(
+        "IronAttach",
+        "IronRepl",
+        "IronHide",
+        "IronSend",
+        "IronFocus",
+        "IronWatch",
+        "IronReplHere",
+        "IronRestart"
+    )
     :config(function()
         require("iron").setup({
             config = {
@@ -22,40 +31,32 @@ return Plugin:new("Vigemus/iron.nvim")
                     w_offset = "100%",
                     h_offset = 0,
                 }),
-            }
+            },
         })
     end)
     :lazy_keys({
         ["n|<C-c><C-f>"] = map_callback(function()
-                require("iron.core").send_file()
-            end)
-            :with_desc("repl: Send file"),
+            require("iron.core").send_file()
+        end):with_desc("repl: Send file"),
         ["n|<C-c><C-c>"] = map_callback(function()
-                require("iron.core").send_line()
-            end)
-            :with_desc("repl: Send line"),
+            require("iron.core").send_line()
+        end):with_desc("repl: Send line"),
         ["v|<C-c><C-c>"] = map_callback(function()
-                require("iron.core").visual_send()
-            end)
-            :with_desc("repl: Visual send"),
+            require("iron.core").visual_send()
+        end):with_desc("repl: Visual send"),
         ["n|<C-c><C-m>"] = map_callback(function()
-                require("iron.core").run_motion("send_motion")
-            end)
-            :with_desc("repl: Send motion"),
+            require("iron.core").run_motion("send_motion")
+        end):with_desc("repl: Send motion"),
         ["n|<C-c><C-p>"] = map_callback(function()
-                require("iron.core").send_paragraph()
-            end)
-            :with_desc("repl: Send paragraph"),
+            require("iron.core").send_paragraph()
+        end):with_desc("repl: Send paragraph"),
         ["n|<C-c><C-CR>"] = map_callback(function()
-                require("iron.core").send(nil, string.char(13))
-            end)
-            :with_desc("repl: Send <CR>"),
+            require("iron.core").send(nil, string.char(13))
+        end):with_desc("repl: Send <CR>"),
         ["n|<C-c><C-l>"] = map_callback(function()
-                require("iron.core").send(nil, string.char(12))
-            end)
-            :with_desc("repl: Send clear"),
+            require("iron.core").send(nil, string.char(12))
+        end):with_desc("repl: Send clear"),
         ["n|<C-c><C-d>"] = map_callback(function()
-                require("iron.core").close_repl()
-            end)
-            :with_desc("repl: Close repl"),
+            require("iron.core").close_repl()
+        end):with_desc("repl: Close repl"),
     })

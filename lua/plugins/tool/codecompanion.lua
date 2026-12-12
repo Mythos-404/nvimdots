@@ -6,7 +6,16 @@ local map_callback = require("keymap.bind").map_callback
 return Plugin:new("olimorris/codecompanion.nvim")
     :enabled(require("core.settings")["use_chat"])
     :lazy(true)
-    :on("VeryLazy")
+    :cmd(
+        "CodeCompanion",
+        "CodeCompanionActions",
+        "CodeCompanionChat",
+        "CodeCompanionCmd",
+        "CodeCompanionCodeReview",
+        "CodeCompanionCLI",
+        "CodeCompanionHistory",
+        "CodeCompanionSummaries"
+    )
     :dep("ravitemer/codecompanion-history.nvim")
     :config(function()
         local icons = { aichat = require("utils.icons").get("aichat", true) }
@@ -40,9 +49,7 @@ return Plugin:new("olimorris/codecompanion.nvim")
                 }
 
                 -- Preserve rich built-in model metadata (can_reason, can_use_tools, context_window)
-                if adapter.type ~= "builtin" and #models > 0 then
-                    opts.schema.model.choices = models
-                end
+                if adapter.type ~= "builtin" and #models > 0 then opts.schema.model.choices = models end
 
                 if adapter.type == "openai-compatible" then
                     opts.name = adapter_key
@@ -105,7 +112,7 @@ return Plugin:new("olimorris/codecompanion.nvim")
                             "filler",
                             "closeoff",
                             "algorithm:histogram", -- https://adamj.eu/tech/2024/01/18/git-improve-diff-histogram/
-                            "indent-heuristic",    -- https://blog.k-nut.eu/better-git-diffs
+                            "indent-heuristic", -- https://blog.k-nut.eu/better-git-diffs
                             "followwrap",
                             "linematch:120",
                         },
@@ -115,9 +122,9 @@ return Plugin:new("olimorris/codecompanion.nvim")
                     window = {
                         auto_scroll = true,
                         border = "single",
-                        full_height = true,  -- when set to false, vsplit will be used to open the chat buffer vs. botright/topleft vsplit
+                        full_height = true, -- when set to false, vsplit will be used to open the chat buffer vs. botright/topleft vsplit
                         layout = "vertical", -- float|vertical|horizontal|buffer
-                        position = "right",  -- left|right|top|bottom (nil will default depending on vim.opt.splitright|vim.opt.splitbelow)
+                        position = "right", -- left|right|top|bottom (nil will default depending on vim.opt.splitright|vim.opt.splitbelow)
                         relative = "editor",
                         show_header_separator = true,
                         width = 0.25,
@@ -136,8 +143,8 @@ return Plugin:new("olimorris/codecompanion.nvim")
                         ".github/copilot-instructions.md",
                         "AGENT.md",
                         "AGENTS.md",
-                        { path = "CLAUDE.md",           parser = "claude" },
-                        { path = "CLAUDE.local.md",     parser = "claude" },
+                        { path = "CLAUDE.md", parser = "claude" },
+                        { path = "CLAUDE.local.md", parser = "claude" },
                         { path = "~/.claude/CLAUDE.md", parser = "claude" },
                     },
                     is_preset = true,
@@ -180,13 +187,9 @@ return Plugin:new("olimorris/codecompanion.nvim")
     end)
     :lazy_keys({
         ["n|<leader>cs"] = map_callback(function()
-                require("keymap.helpers").select_chat_model()
-            end)
-            :with_desc("tool: Select Chat Model"),
-        ["nv|<leader>cc"] = map_cr("CodeCompanionChat Toggle")
-            :with_desc("tool: Toggle CodeCompanion"),
-        ["nv|<leader>ck"] = map_cr("CodeCompanionActions")
-            :with_desc("tool: CodeCompanion Actions"),
-        ["v|<leader>ca"] = map_cr("CodeCompanionChat Add")
-            :with_desc("tool: Add selection to CodeCompanion Chat"),
+            require("keymap.helpers").select_chat_model()
+        end):with_desc("tool: Select Chat Model"),
+        ["nv|<leader>cc"] = map_cr("CodeCompanionChat Toggle"):with_desc("tool: Toggle CodeCompanion"),
+        ["nv|<leader>ck"] = map_cr("CodeCompanionActions"):with_desc("tool: CodeCompanion Actions"),
+        ["v|<leader>ca"] = map_cr("CodeCompanionChat Add"):with_desc("tool: Add selection to CodeCompanion Chat"),
     })
