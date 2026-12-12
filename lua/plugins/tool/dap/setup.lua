@@ -4,6 +4,7 @@ return function()
     local icons = { dap = require("utils.icons").get("dap") }
     local colors = require("utils").get_palette()
 
+    require("overseer").enable_dap(true)
     require("plugins.tool.dap.ui").attach(dap)
 
     vim.api.nvim_set_hl(0, "DapStopped", { fg = colors.green })
