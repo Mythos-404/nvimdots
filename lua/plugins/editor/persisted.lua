@@ -16,9 +16,7 @@ local function fast_git_branch()
             local line = f:read("*l")
             f:close()
             local gitdir = line and line:match("^gitdir:%s*(.+)$")
-            if gitdir then
-                head_path = gitdir:gsub("[/\\]+$", "") .. "/HEAD"
-            end
+            if gitdir then head_path = gitdir:gsub("[/\\]+$", "") .. "/HEAD" end
         end
     end
 
@@ -45,16 +43,8 @@ end
 
 return Plugin:new("olimorris/persisted.nvim")
     :lazy(true)
-    :cmd(
-        "SessionToggle",
-        "SessionStart",
-        "SessionStop",
-        "SessionSave",
-        "SessionLoad",
-        "SessionLoadLast",
-        "SessionLoadFromFile",
-        "SessionDelete"
-    )
+    :on("VeryLazy")
+    :cmd("Persisted")
     :opts({
         save_dir = vim.fn.expand(vim.fn.stdpath("data") .. "/sessions/"),
         autostart = true,
@@ -62,9 +52,7 @@ return Plugin:new("olimorris/persisted.nvim")
         follow_cwd = true,
         use_git_branch = true,
         should_save = function()
-            if vim.bo.filetype == "snacks_dashboard" or vim.bo.filetype == "alpha" then
-                return false
-            end
+            if vim.bo.filetype == "snacks_dashboard" or vim.bo.filetype == "alpha" then return false end
             for _, buf in ipairs(vim.api.nvim_list_bufs()) do
                 if vim.bo[buf].buflisted and vim.bo[buf].buftype == "" and vim.api.nvim_buf_get_name(buf) ~= "" then
                     return true
@@ -79,7 +67,7 @@ return Plugin:new("olimorris/persisted.nvim")
         persisted.branch = fast_git_branch
     end)
     :lazy_keys({
-        ["n|<leader>ss"] = map_cu("SessionSave"):with_desc("session: Save"),
-        ["n|<leader>sl"] = map_cu("SessionLoad"):with_desc("session: Load current"),
-        ["n|<leader>sd"] = map_cu("SessionDelete"):with_desc("session: Delete"),
+        ["n|<leader>ss"] = map_cu("Persisted save"):with_desc("session: Save"),
+        ["n|<leader>sl"] = map_cu("Persisted load"):with_desc("session: Load current"),
+        ["n|<leader>sd"] = map_cu("Persisted delete"):with_desc("session: Delete"),
     })
