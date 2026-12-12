@@ -7,26 +7,50 @@ local helpers = require("keymap.helpers")
 local map_cr = require("keymap.bind").map_cr
 local map_callback = require("keymap.bind").map_callback
 
-return Plugin:new("nvim-telescope/telescope.nvim")
+local first_arg = vim.fn.argv(0) --[[@as string]]
+local directory_start = vim.fn.argc(-1) == 1 and vim.fn.isdirectory(first_arg) == 1
+
+local function open_search(collection)
+    return map_callback(function()
+        -- search.nvim returns to the original window on every tab change.
+        if vim.bo.filetype == "minifiles" and require("mini.files").close() == false then return end
+        require("search").open({ collection = collection })
+    end)
+end
+
+local plugin = Plugin
+    :new("nvim-telescope/telescope.nvim")
     :lazy(true)
     :cmd("Telescope")
     :dep("nvim-lua/plenary.nvim")
-    :dep("jvgrootveld/telescope-zoxide")
-    :dep("debugloop/telescope-undo.nvim")
-    :dep("fdschmidt93/telescope-egrepify.nvim")
-    :dep("nvim-telescope/telescope-frecency.nvim")
-    :dep(Plugin:new("FabianWirth/search.nvim"):opts(require("plugins.tool.telescope.search")))
-    :dep(Plugin:new("Mythos-404/project.nvim")
+    -- Record visits even when no picker has been opened.
+    :dep(
+        Plugin:new("nvim-telescope/telescope-frecency.nvim")
+        :main("frecency")
+        :on("VeryLazy")
+        :dep("nvim-lua/plenary.nvim")
+        :opts({
+            use_sqlite = false,
+            show_scores = true,
+            show_unindexed = true,
+            ignore_patterns = { "*.git/*", "*/tmp/*" },
+        })
+    )
+    :dep(Plugin:new("FabianWirth/search.nvim"):opts(function()
+        return require("plugins.tool.telescope.search")(directory_start)
+    end))
+    :dep(
+        Plugin:new("Mythos-404/project.nvim")
         :name("project_nvim")
         :on("CursorHold", "CursorHoldI")
-        :opts(require("plugins.tool.telescope.project")))
-    :dep(Plugin:new("aaronhallaert/advanced-git-search.nvim")
-        -- to show diff splits and open commits in browser
-        :dep("tpope/vim-fugitive")
-        -- to open commits in browser with fugitive
-        :dep("tpope/vim-rhubarb"))
-    :dep(Plugin:new("nvim-telescope/telescope-fzf-native.nvim")
-        :build("cmake -S. -Bbuild -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release --target install"))
+        :opts(require("plugins.tool.telescope.project"))
+    )
+    :dep(
+        Plugin:new("nvim-telescope/telescope-fzf-native.nvim")
+        :build(
+            "cmake -S. -Bbuild -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release --target install"
+        )
+    )
     :config(function()
         local telescope = require("telescope")
 
@@ -85,12 +109,6 @@ return Plugin:new("nvim-telescope/telescope.nvim")
                     override_file_sorter = true,
                     case_mode = "smart_case",
                 },
-                frecency = {
-                    use_sqlite = false,
-                    show_scores = true,
-                    show_unindexed = true,
-                    ignore_patterns = { "*.git/*", "*/tmp/*" },
-                },
                 egrepify = {
                     lnum = true,
                     col = false,
@@ -142,13 +160,6 @@ return Plugin:new("nvim-telescope/telescope.nvim")
                     use_delta = true,
                     use_custom_command = { "sh", "-c", "echo '$DIFF' | delta" },
                     side_by_side = false,
-                    mappings = {
-                        i = {
-                            ["<cr>"] = require("telescope-undo.actions").yank_additions,
-                            ["<S-cr>"] = require("telescope-undo.actions").yank_deletions,
-                            ["<C-cr>"] = require("telescope-undo.actions").restore,
-                        },
-                    },
                 },
                 advanced_git_search = {
                     -- fugitive or diffview
@@ -168,78 +179,59 @@ return Plugin:new("nvim-telescope/telescope.nvim")
             },
         })
 
-        local function load_ext(name)
-            local ok, _ = pcall(telescope.load_extension, name)
-            if ok then return end
-
-            vim.notify(
-                ("Failed to load extension %q"):format(name),
-                vim.log.levels.WARN,
-                { title = "Telescope Extension" }
-            )
+        if not pcall(telescope.load_extension, "fzf") then
+            vim.notify("Failed to load extension 'fzf'", vim.log.levels.WARN, { title = "Telescope Extension" })
         end
-
-
-        load_ext("frecency")
-        load_ext("fzf")
-        load_ext("egrepify")
-        load_ext("projects")
-        load_ext("undo")
-        load_ext("zoxide")
-        load_ext("persisted")
-        load_ext("advanced_git_search")
-        load_ext("xmake")
     end)
     :lazy_keys({
         ["n|<C-A-p>"] = map_callback(function()
-                helpers.command_panel()
-            end)
-            :with_desc("tool: Toggle command panel"),
-        ["n|<leader>ff"] = map_callback(function()
-                require("search").open({ collection = "file" })
-            end)
-            :with_desc("tool: Find files"),
-        ["n|<leader>fp"] = map_callback(function()
-                require("search").open({ collection = "pattern" })
-            end)
-            :with_desc("tool: Find patterns"),
+            helpers.command_panel()
+        end):with_desc("tool: Toggle command panel"),
+        ["n|<leader>ff"] = open_search("file"):with_desc("tool: Find files"),
+        ["n|<leader>fp"] = open_search("pattern"):with_desc("tool: Find patterns"),
         ["v|<leader>fs"] = map_callback(function()
-                local is_config = vim.uv.cwd() == require("core.global").vim_path
-                if require("core.settings").search_backend == "fzf" then
-                    require("fzf-lua").grep_project({
-                        search = require("fzf-lua.utils").get_visual_selection(),
-                        rg_opts = "--column --line-number --no-heading --color=always --smart-case"
-                            .. (is_config and " --no-ignore --hidden --glob '!.git/*'" or ""),
-                        fzf_opts = {
-                            ["--layout"] = require("core.settings").search_prompt_position == "top"
-                                and "reverse"
-                                or "default",
-                        },
-                    })
-                else
-                    require("telescope.builtin").grep_string(
-                        is_config and { additional_args = { "--no-ignore" } } or {}
-                    )
-                end
-            end)
-            :with_desc("tool: Find word under cursor"),
-        ["n|<leader>fg"] = map_callback(function()
-                require("search").open({ collection = "git" })
-            end)
-            :with_desc("tool: Locate Git objects"),
-        ["n|<leader>fd"] = map_callback(function()
-                require("search").open({ collection = "dossier" })
-            end)
-            :with_desc("tool: Retrieve dossiers"),
-        ["n|<leader>fm"] = map_callback(function()
-                require("search").open({ collection = "misc" })
-            end)
-            :with_desc("tool: Miscellaneous"),
+            local is_config = vim.uv.cwd() == require("core.global").vim_path
+            if require("core.settings").search_backend == "fzf" then
+                require("fzf-lua").grep_project({
+                    search = require("fzf-lua.utils").get_visual_selection(),
+                    rg_opts = "--column --line-number --no-heading --color=always --smart-case"
+                        .. (is_config and " --no-ignore --hidden --glob '!.git/*'" or ""),
+                    fzf_opts = {
+                        ["--layout"] = require("core.settings").search_prompt_position == "top" and "reverse"
+                            or "default",
+                    },
+                })
+            else
+                require("telescope.builtin").grep_string(is_config and { additional_args = { "--no-ignore" } } or {})
+            end
+        end):with_desc("tool: Find word under cursor"),
+        ["n|<leader>fg"] = open_search("git"):with_desc("tool: Locate Git objects"),
+        ["n|<leader>fd"] = open_search("dossier"):with_desc("tool: Retrieve dossiers"),
+        ["n|<leader>fm"] = open_search("misc"):with_desc("tool: Miscellaneous"),
         ["n|<leader>fr"] = map_cr("Telescope resume"):with_desc("tool: Resume last search"),
         ["n|<leader>fR"] = map_callback(function()
-                if require("core.settings").search_backend == "fzf" then
-                    require("fzf-lua").resume()
-                end
-            end)
-            :with_desc("tool: Resume last fzf search"),
+            if require("core.settings").search_backend == "fzf" then require("fzf-lua").resume() end
+        end):with_desc("tool: Resume last fzf search"),
     })
+
+if directory_start then plugin:on("VeryLazy") end
+
+return {
+    plugin,
+    Plugin:new("jvgrootveld/telescope-zoxide"):lazy(true),
+    Plugin:new("debugloop/telescope-undo.nvim"):lazy(true),
+    Plugin:new("fdschmidt93/telescope-egrepify.nvim"):lazy(true),
+    Plugin:new("aaronhallaert/advanced-git-search.nvim")
+        :lazy(true)
+        :cmd("AdvancedGitSearch")
+        :dep("nvim-telescope/telescope.nvim")
+        :dep(
+            Plugin:new("tpope/vim-fugitive")
+            :cmd("G", "Git", "GBrowse", "Gdiffsplit")
+            :on("CmdUndefined G*")
+            :dep("tpope/vim-rhubarb")
+        )
+        :config(function()
+            require("telescope").load_extension("advanced_git_search")
+        end),
+}
