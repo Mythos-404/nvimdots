@@ -26,18 +26,17 @@ return Plugin:new("nvimdev/lspsaga.nvim")
     :lazy(true)
     :on("LspAttach")
     :local_keys({ event = "LspAttach" }, function(_, bind)
+        local native_lsp = vim.fn.exists(":lsp") == 2
         return {
-            ["n|<leader>li"] = bind.map_cr("LspInfo"):with_desc("lsp: Info"),
-            ["n|<leader>lr"] = bind.map_cr("LspRestart"):with_desc("lsp: Restart"),
-            ["n|go"] = bind.map_cr("Trouble symbols toggle win.position=right")
-                :with_desc("lsp: Toggle outline"),
+            ["n|<leader>li"] = bind.map_cr(native_lsp and "checkhealth vim.lsp" or "LspInfo"):with_desc("lsp: Info"),
+            ["n|<leader>lr"] = bind.map_cr(native_lsp and "lsp restart" or "LspRestart"):with_desc("lsp: Restart"),
+            ["n|go"] = bind.map_cr("Trouble symbols toggle win.position=right"):with_desc("lsp: Toggle outline"),
             ["n|gto"] = bind.map_callback(function()
                 require("keymap.helpers").picker("lsp_document_symbols")
             end):with_desc("lsp: Toggle outline in Telescope"),
             ["n|g["] = bind.map_cr("Lspsaga diagnostic_jump_prev"):with_desc("lsp: Prev diagnostic"),
             ["n|g]"] = bind.map_cr("Lspsaga diagnostic_jump_next"):with_desc("lsp: Next diagnostic"),
-            ["n|<leader>lx"] = bind.map_cr("Lspsaga show_line_diagnostics ++unfocus")
-                :with_desc("lsp: Line diagnostic"),
+            ["n|<leader>lx"] = bind.map_cr("Lspsaga show_line_diagnostics ++unfocus"):with_desc("lsp: Line diagnostic"),
             ["n|gs"] = bind.map_callback(vim.lsp.buf.signature_help):with_desc("lsp: Signature help"),
             ["n|gr"] = bind.map_cr("Lspsaga rename"):with_desc("lsp: Rename in file range"),
             ["n|gR"] = bind.map_cr("Lspsaga rename ++project"):with_desc("lsp: Rename in project range"),
