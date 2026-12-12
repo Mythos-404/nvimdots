@@ -17,6 +17,20 @@ local function is_special_ui_ft()
     return ft == "snacks_dashboard" or ft:match("^dashboard") or ft:match("^clap_") or vim.wo.previewwindow
 end
 
+-- Wait for the first idle editing buffer. Directory browsers and pickers can
+-- receive many CursorHold events before a file is opened.
+autocmd("FileIdle", {
+    event = { "CursorHold", "CursorHoldI" },
+    callback = function(ev)
+        local buf = vim.bo[ev.buf]
+        if buf.buftype ~= "" or not buf.buflisted or not buf.modifiable or is_special_ui_ft() then return end
+        if vim.api.nvim_buf_get_name(ev.buf) == "" and not buf.modified then return end
+
+        vim.api.nvim_del_autocmd(ev.id)
+        vim.api.nvim_exec_autocmds("User", { pattern = "FileIdle", modeline = false })
+    end,
+})
+
 -- LSP Inlay Hints
 autocmd("LspInlayHints", {
     event = "LspAttach",
@@ -76,9 +90,7 @@ autocmd("LastEdit", {
     callback = function(ev)
         local mark = vim.api.nvim_buf_get_mark(ev.buf, '"')
         local line_count = vim.api.nvim_buf_line_count(ev.buf)
-        if mark[1] > 0 and mark[1] <= line_count then
-            pcall(vim.api.nvim_win_set_cursor, 0, mark)
-        end
+        if mark[1] > 0 and mark[1] <= line_count then pcall(vim.api.nvim_win_set_cursor, 0, mark) end
     end,
 })
 
@@ -95,18 +107,14 @@ autocmd("NoUndoTemp", {
 autocmd("CursorLineFocus", {
     event = { "WinEnter", "BufEnter", "InsertLeave" },
     callback = function()
-        if not vim.wo.cursorline and not is_special_ui_ft() then
-            vim.wo.cursorline = true
-        end
+        if not vim.wo.cursorline and not is_special_ui_ft() then vim.wo.cursorline = true end
     end,
 })
 
 autocmd("CursorLineBlur", {
     event = { "WinLeave", "BufLeave", "InsertEnter" },
     callback = function()
-        if vim.wo.cursorline and not is_special_ui_ft() then
-            vim.wo.cursorline = false
-        end
+        if vim.wo.cursorline and not is_special_ui_ft() then vim.wo.cursorline = false end
     end,
 })
 
