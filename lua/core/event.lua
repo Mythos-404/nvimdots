@@ -167,9 +167,9 @@ autocmd("ClangdHeader", {
     event = "FileType",
     pattern = { "c", "cpp" },
     callback = function(ev)
-        vim.keymap.set("n", "<leader>h", "<Cmd>ClangdSwitchSourceHeaderVSplit<CR>", {
+        vim.keymap.set("n", "<leader>h", require("keymap.helpers").switch_source_header, {
             buffer = ev.buf,
-            desc = "clangd: Switch source/header",
+            desc = "clangd: Open source/header in vertical split",
         })
     end,
 })

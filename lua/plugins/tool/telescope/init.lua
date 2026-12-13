@@ -189,6 +189,12 @@ local plugin = Plugin
         end):with_desc("tool: Toggle command panel"),
         ["n|<leader>ff"] = open_search("file"):with_desc("tool: Find files"),
         ["n|<leader>fp"] = open_search("pattern"):with_desc("tool: Find patterns"),
+        ["n|<leader>fw"] = map_callback(function()
+            helpers.picker("lsp_live_workspace_symbols")
+        end):with_desc("tool: Search workspace symbols"),
+        ["n|<leader>fj"] = map_callback(function()
+            helpers.picker("jumps")
+        end):with_desc("tool: Search jump history"),
         ["v|<leader>fs"] = map_callback(function()
             local is_config = vim.uv.cwd() == require("core.global").vim_path
             if require("core.settings").search_backend == "fzf" then

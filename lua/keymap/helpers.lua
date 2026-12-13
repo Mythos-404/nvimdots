@@ -104,18 +104,38 @@ function M.toggle_virtualtext()
 end
 
 local telescope_methods = {
+    jumps = "jumplist",
+    lsp_live_workspace_symbols = "lsp_dynamic_workspace_symbols",
     quickfix_stack = "quickfixhistory",
 }
 
 function M.picker(method, tele_opts)
-    local fzf_opts = { ["--layout"] = require("core.settings").search_prompt_position == "top" and "reverse" or "default" }
-    if require("core.settings").search_backend == "fzf" then
+    local settings = require("core.settings")
+    if settings.search_backend == "fzf" then
         require("fzf-lua")[method]({
-            fzf_opts = fzf_opts,
+            fzf_opts = { ["--layout"] = settings.search_prompt_position == "top" and "reverse" or "default" },
         })
     else
         require("telescope.builtin")[telescope_methods[method] or method](tele_opts)
     end
+end
+
+function M.switch_source_header()
+    local buf = vim.api.nvim_get_current_buf()
+    local win = vim.api.nvim_get_current_win()
+    local client = vim.lsp.get_clients({ bufnr = buf, name = "clangd" })[1]
+    if not client then return vim.notify("clangd is not attached to this buffer", vim.log.levels.WARN) end
+
+    local params = vim.lsp.util.make_text_document_params(buf)
+    client:request("textDocument/switchSourceHeader", params, function(err, uri)
+        -- Don't open a split in an unrelated window if the user moved on.
+        if vim.api.nvim_get_current_win() ~= win or vim.api.nvim_get_current_buf() ~= buf then return end
+        if err then return vim.notify(err.message, vim.log.levels.ERROR, { title = "clangd" }) end
+        if type(uri) ~= "string" or uri == "" then
+            return vim.notify("No matching source or header found", vim.log.levels.INFO)
+        end
+        vim.cmd.vsplit({ args = { vim.uri_to_fname(uri) }, magic = { file = false } })
+    end, buf)
 end
 
 M.select_chat_model = function()
