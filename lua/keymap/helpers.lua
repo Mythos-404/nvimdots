@@ -103,6 +103,10 @@ function M.toggle_virtualtext()
     end
 end
 
+local telescope_methods = {
+    quickfix_stack = "quickfixhistory",
+}
+
 function M.picker(method, tele_opts)
     local fzf_opts = { ["--layout"] = require("core.settings").search_prompt_position == "top" and "reverse" or "default" }
     if require("core.settings").search_backend == "fzf" then
@@ -110,7 +114,7 @@ function M.picker(method, tele_opts)
             fzf_opts = fzf_opts,
         })
     else
-        require("telescope.builtin")[method](tele_opts)
+        require("telescope.builtin")[telescope_methods[method] or method](tele_opts)
     end
 end
 

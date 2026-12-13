@@ -73,6 +73,7 @@ return Plugin:new("folke/which-key.nvim")
             { "<leader>l", mode = "n", group = "Lsp", icon = icons.misc.LspAvailable },
             { "<leader>n", mode = "n", group = "Nvim Tree", icon = icons.ui.FolderOpen },
             { "<leader>p", mode = "n", group = "Package", icon = icons.ui.Package },
+            { "<leader>q", mode = "n", group = "Quickfix", icon = icons.kind.List },
             { "<leader>S", mode = "n", group = "Search", icon = icons.ui.Search },
             { "<leader>s", mode = "n", group = "Session", icon = icons.cmp.tmux },
             { "<leader>W", mode = "n", group = "Window", icon = icons.ui.Window },
