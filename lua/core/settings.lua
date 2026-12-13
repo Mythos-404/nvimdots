@@ -166,7 +166,6 @@ settings["lsp_deps"] = {
     "lua_ls",
     "basedpyright",
     "gopls",
-    "nixd"
 }
 
 -- DAP clients to configure; installed automatically only with the Mason backend.
