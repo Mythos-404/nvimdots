@@ -154,7 +154,7 @@ settings["search_prompt_position"] = "top"
 ---@type "auto"|"system"|"mason"
 settings["tool_backend"] = "auto"
 
--- Language servers to configure; installed automatically only with the Mason backend.
+-- Language servers managed by Mason on non-NixOS systems and via PATH on NixOS.
 -- check the below link for all the supported LSPs:
 -- https://github.com/neovim/nvim-lspconfig/tree/master/lua/lspconfig/server_configurations
 ---@type string[]
@@ -166,6 +166,13 @@ settings["lsp_deps"] = {
     "lua_ls",
     "basedpyright",
     "gopls",
+}
+
+-- Language servers not distributed by Mason (supplied by Nix or system SDKs).
+-- Configured on NixOS; enabled quietly on Mason backends only when present in PATH.
+---@type string[]
+settings["system_lsp_deps"] = {
+    "nixd",
 }
 
 -- DAP clients to configure; installed automatically only with the Mason backend.

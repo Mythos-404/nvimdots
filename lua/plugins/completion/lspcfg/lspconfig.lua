@@ -12,7 +12,7 @@ return function()
         update_in_insert = false,
     })
 
-    local function configure(name)
+    local function configure(name, optional)
         -- rustaceanvim owns rust-analyzer's configuration and lifecycle.
         if name == "rust_analyzer" or configured[name] then return end
         configured[name] = true
@@ -51,7 +51,7 @@ return function()
         end
         enable(true)
         tools.on_filetype(config.filetypes or {}, function()
-            enable(false)
+            enable(optional or false)
         end)
     end
 
@@ -75,5 +75,8 @@ return function()
         end
     end
 
-    if tools.executable("dart", true) then configure("dartls") end
+    for _, name in ipairs(settings.system_lsp_deps or {}) do
+        configure(name, tools.use_mason())
+    end
+    configure("dartls", true)
 end
