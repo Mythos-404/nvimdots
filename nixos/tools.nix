@@ -37,7 +37,7 @@ let
       pkg = vp.codediff-nvim or null;
     };
     "fzf" = {
-      pkg = vp.fzfWrapper or null;
+      pkg = vp.fzf-wrapper or null;
     };
   };
 
